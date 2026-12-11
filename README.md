@@ -1,0 +1,19 @@
+# PrivateWebs
+
+Kolekcja samodzielnych narzędzi webowych (HTML, CSS, JavaScript).
+
+## Narzędzia
+
+| Narzędzie | GitHub Pages (po aktywacji) | Kod źródłowy |
+| --- | --- | --- |
+| Image Grid Merger | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/image-grid-merger/) | [HTML](docs/image-grid-merger/index.html) |
+
+Image Grid Merger obsługuje drag & drop, własny rozmiar grida i celli, przezroczyste puste celle, zmianę kolejności, skalowanie bez wygładzania i eksport PNG. Obrazy nie są wysyłane na serwer.
+
+## GitHub Pages
+
+[Strona główna](https://marcin-xikh-g.github.io/PrivateWebs/)
+
+Źródło publikacji: `main` / `docs`. Aby aktywować publikację, w [Settings → Pages](https://github.com/marcin-xikh-g/PrivateWebs/settings/pages) wybierz **Deploy from a branch**, gałąź **main**, folder **/docs** i zapisz. Adresy powyżej są docelowymi adresami Pages; zaczną działać po udanym wdrożeniu. GitHub Pages dla prywatnego repozytorium wymaga odpowiedniego planu GitHub; witryna może być publiczna.
+
+Każde kolejne narzędzie umieszczaj w `docs/<nazwa-narzedzia>/index.html` i dodawaj link w tym README oraz w `docs/index.html`.
