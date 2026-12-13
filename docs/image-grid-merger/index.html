@@ -7,6 +7,8 @@
 :root{color-scheme:dark;--bg:#101217;--panel:#191c23;--line:#303640;--muted:#a6adbb;--text:#eef0f5;--accent:#a9c5ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:28px}h1{font-size:25px;margin:0 0 4px;letter-spacing:-.7px}h2{font-size:15px;margin:0 0 14px}p{margin:0;color:var(--muted)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}.tag{color:var(--muted);font-size:12px}.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.stack{display:grid;gap:14px}.drop{border:2px dashed #465165;border-radius:12px;text-align:center;padding:24px 12px;cursor:pointer;background:#151820;transition:.15s}.drop.over,.drop:hover{border-color:var(--accent);background:#222c3c}.drop strong{display:block;font-size:15px;margin:6px 0}.drop small{color:var(--muted)}button,select,input{font:inherit;color:inherit;background:#11141a;border:1px solid #3a404d;border-radius:8px;padding:8px 10px;min-width:0}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}button.primary{background:var(--accent);color:#15213b;font-weight:700;border-color:transparent;width:100%;padding:12px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:grid;gap:5px;color:var(--muted);font-size:12px}label select,label input{width:100%;font-size:14px}.wide{grid-column:1/-1}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.bar h2{margin:0}.preview{min-height:320px;display:grid;place-items:center;overflow:auto;padding:20px;margin-top:16px;border:1px solid var(--line);border-radius:10px;background-color:#20232b;background-image:conic-gradient(#292d36 25%,#20232b 0 50%,#292d36 0 75%,#20232b 0);background-size:20px 20px}canvas{display:block;max-width:100%;height:auto;box-shadow:0 4px 24px #0005;image-rendering:auto}.empty{color:var(--muted);text-align:center}.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:14px}.tile{position:relative;background:#11141a;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:grab;min-width:0}.tile.target{outline:2px solid var(--accent)}.tile.excess{opacity:.5}.tile img{display:block;width:100%;height:84px;object-fit:contain;pointer-events:none}.tile .num{position:absolute;top:5px;left:5px;background:#101217e6;padding:1px 5px;border-radius:4px;font-size:11px}.tile .remove{position:absolute;top:4px;right:4px;padding:0;width:24px;height:24px;background:#101217e6}.tile .name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:5px 7px;color:var(--muted)}.move{display:flex;gap:4px;padding:0 6px 6px}.move button{flex:1;padding:2px 4px;font-size:12px}.hint{font-size:12px;color:var(--muted)}.warn{color:#ffd18c;font-size:12px;min-height:18px}.info{font-size:12px;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.section{border-top:1px solid var(--line);padding-top:14px}.hidden{display:none!important}@media(max-width:800px){main{padding:14px}.layout{grid-template-columns:1fr}.preview{min-height:200px;padding:10px}} 
 
 .tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}.tabs button[aria-selected="true"]{background:var(--accent);color:#15213b;font-weight:700}.crop-stage{position:relative;display:block;width:fit-content;max-width:100%;margin:auto;line-height:0;touch-action:none;user-select:none;isolation:isolate}.crop-stage img{display:block;max-width:100%;width:auto;height:auto;max-height:70vh;pointer-events:none;image-rendering:auto}.crop-stage.pixel img,.crop-thumb{image-rendering:pixelated}.crop-frame{position:absolute;border:2px solid #fff;outline:1px solid #151820;box-shadow:0 0 0 200vmax #0008;cursor:move;touch-action:none}.crop-stage{overflow:hidden}.crop-handle{position:absolute;width:14px;height:14px;background:var(--accent);border:1px solid #111;right:0;bottom:0;cursor:nwse-resize;touch-action:none}.crop-preview{min-height:180px;display:grid;place-items:center;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:repeating-conic-gradient(#292d36 0% 25%,#20232b 0% 50%) 0 0/20px 20px}.crop-preview canvas{max-height:240px;object-fit:contain;image-rendering:pixelated}.crop-buttons{display:grid;gap:8px}.crop-list .tile{cursor:default}.crop-list .tile img{image-rendering:pixelated}.crop-list .move button{white-space:normal}.crop-source{min-width:0}.crop-frame:focus-visible{outline:2px solid var(--accent)}
+
+#fillDialog{color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:14px;width:min(1440px,96vw);max-width:96vw;height:min(950px,94dvh);max-height:94dvh;padding:0;overflow:hidden}#fillDialog::backdrop{background:#000b}#fillDialog[open]{display:flex;flex-direction:column}.fill-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}.fill-toolbar h2{margin:0 auto 0 0}.fill-toolbar label{display:flex;align-items:center;gap:6px}.fill-toolbar select{width:auto}.fill-toolbar button.primary{width:auto;padding:8px 12px}.fill-body{min-height:0;flex:1;overflow:auto;padding:12px;background:#20232b;display:flex;align-items:flex-start}.fill-stage{position:relative;flex:none;margin:auto;line-height:0;background:repeating-conic-gradient(#292d36 0% 25%,#20232b 0% 50%) 0 0/20px 20px}.fill-stage canvas{width:100%;height:100%;max-width:none;box-shadow:none;image-rendering:pixelated}.fill-stage #fillOverlay{position:absolute;inset:0;touch-action:none;cursor:crosshair}.fill-footer{padding:10px 16px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);background:var(--panel)}.fill-footer .hint{flex:1;min-width:220px}#fillStatus{color:var(--accent);font-size:12px;max-width:100%}#fillEdited{color:var(--accent);font-size:12px}
 </style>
 </head>
 <body><main>
@@ -25,7 +27,7 @@
 <label class="wide check"><input id="transparent" type="checkbox" checked> Przezroczyste tło / puste celle</label>
 <label id="bgLabel" class="wide hidden">Kolor tła<input id="bg" type="color" value="#000000" style="height:36px;padding:3px"></label>
 </div></div>
-<div class="section stack"><button class="primary" id="download" disabled>↓ Pobierz PNG</button><div class="info" id="dimensions">300 × 300 px</div><div class="warn" id="warning" role="status" aria-live="polite"></div></div>
+<div class="section stack"><button class="primary" id="download" disabled>↓ Pobierz PNG</button><button id="fillOpen" disabled>✦ Fill regions</button><span id="fillEdited" class="hidden">Grid zawiera poprawki Fill regions.</span><button id="fillRevert" class="hidden">Przywróć oryginalny grid</button><div class="info" id="dimensions">300 × 300 px</div><div class="warn" id="warning" role="status" aria-live="polite"></div></div>
 </aside><section class="stack"><div class="panel"><div class="bar"><h2>Podgląd wyniku</h2><span class="info" id="stats">0 / 9 obrazów</span></div><div class="preview" id="preview"><canvas id="canvas" width="300" height="300" aria-label="Podgląd połączonych obrazów"></canvas></div><p class="hint" style="margin-top:10px">Szachownica oznacza przezroczystość. Nie zostanie zapisana do pliku.</p></div>
 <div class="panel"><div class="bar"><h2>Kolejność obrazów</h2><div class="actions"><button id="sort" disabled>Sortuj A–Z</button><button id="clear" disabled>Usuń wszystkie</button></div></div><p class="hint" style="margin-top:8px">Przeciągaj miniatury lub używaj strzałek. Grid wypełnia się od lewej do prawej, od góry do dołu. Brakujące celle pozostają puste.</p><div id="queue" class="queue"></div><p id="queueEmpty" class="empty" style="padding:28px 0">Nie dodano jeszcze obrazów.</p></div></section></div>
 <div class="layout hidden" id="cropPanel" role="tabpanel" aria-labelledby="cropTab">
@@ -43,14 +45,21 @@
 <div class="panel"><div class="bar"><h2>Podgląd wycinka</h2><span class="info" id="cropPreviewInfo"></span></div><div class="crop-preview"><canvas id="cropCanvas" class="hidden"></canvas><p class="empty" id="cropPreviewEmpty">Brak zaznaczenia.</p></div></div>
 <div class="panel"><div class="bar"><h2>Zebrane wycinki</h2><div class="actions"><button id="cropSendAll" disabled>Dodaj wszystkie do grida</button><button id="cropClear" disabled>Usuń wszystkie</button><button id="cropGoGrid">Przejdź do grida</button></div></div><p class="hint">Dodawaj wycinki z różnych obrazów. Zostaną przekazane w kolejności widocznej poniżej. Przełączanie zakładek nie usuwa kolejki.</p><div class="queue crop-list" id="cropList"></div></div></section>
 </div></main>
+<dialog id="fillDialog" aria-labelledby="fillTitle">
+<div class="fill-toolbar"><h2 id="fillTitle">Fill regions · Lasso</h2><label>Zoom<select id="fillZoom"><option value="fit">Dopasuj</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label><button id="fillClearSelection">Usuń zaznaczenia</button><button id="fillUndo">Cofnij</button><button id="fillReset">Reset edycji</button><button class="primary" id="fillRun">Wypełnij zaznaczone</button><button id="fillCancel">Anuluj / zamknij</button><button class="primary" id="fillApply">Zastosuj do grida</button></div>
+<div class="fill-body" id="fillBody"><div class="fill-stage" id="fillStage"><canvas id="fillCanvas"></canvas><canvas id="fillOverlay" aria-label="Narysuj zamknięty region lasso"></canvas></div></div>
+<div class="fill-footer"><p class="hint">Przeciągnij myszą, aby obrysować region. Zaznaczenie zamknie się automatycznie. Możesz dodać kilka regionów. Wypełnienie korzysta z lokalnych pikseli, nie z AI. Ctrl+Z cofa wypełnienie.</p><span id="fillStatus" role="status" aria-live="polite"></span></div>
+</dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);const items=[];let serial=0,dragId=null,notice='',chain=Promise.resolve(),generation=0,pending=0;const canvas=$('canvas'),ctx=canvas.getContext('2d');
+let fillResult=null,fillResultKey=null;
+function fillGridKey(){return JSON.stringify([config(),$('smooth').checked,$('transparent').checked,$('bg').value,items.map(i=>i.id)]);}
 const bounds={cols:[1,30],rows:[1,30],cw:[1,8192],ch:[1,8192],gap:[0,1000],pad:[0,1000]};
 function n(id){const [lo,hi]=bounds[id];const v=parseInt($(id).value,10);return Math.max(lo,Math.min(hi,Number.isFinite(v)?v:lo));}
 function config(){return {cols:n('cols'),rows:n('rows'),cw:n('cw'),ch:n('ch'),gap:n('gap'),pad:n('pad'),fit:$('fit').value};}
 function autoSize(){const on=$('auto').checked;$('cw').disabled=on;$('ch').disabled=on;if(on&&items.length){$('cw').value=Math.min(8192,items[0].img.naturalWidth);$('ch').value=Math.min(8192,items[0].img.naturalHeight);}}
-function draw(){autoSize();const c=config(),cap=c.cols*c.rows,w=c.cols*c.cw+(c.cols-1)*c.gap+2*c.pad,h=c.rows*c.ch+(c.rows-1)*c.gap+2*c.pad;const used=Math.min(items.length,cap);$('stats').textContent=`${used} / ${cap} obrazów · ${cap-used} pustych`; $('dimensions').textContent=`Wynik: ${w} × ${h} px`; $('bgLabel').classList.toggle('hidden',$('transparent').checked);let messages=[];if(notice)messages.push(notice);if(items.length>cap)messages.push(`${items.length-cap} obrazów poza gridem (nie zostaną wyeksportowane).`);if(pending)messages.push('Wczytywanie obrazów…');const safe=w<=16384&&h<=16384&&w*h<=32000000;if(!safe){messages.push('Za duży wynik. Zmniejsz rozmiar cella lub liczbę kolumn/wierszy (limit 32 MP, bok 16384 px).');canvas.width=1;canvas.height=1;canvas.style.display='none';}else{canvas.style.display='block';if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=$('smooth').checked;if(!$('transparent').checked){ctx.fillStyle=$('bg').value;ctx.fillRect(0,0,w,h);}for(let i=0;i<used;i++){const img=items[i].img,x=c.pad+(i%c.cols)*(c.cw+c.gap),y=c.pad+Math.floor(i/c.cols)*(c.ch+c.gap);let dw=c.cw,dh=c.ch;const iw=img.naturalWidth,ih=img.naturalHeight;if(c.fit!=='stretch'){const s=c.fit==='pixel'?1:c.fit==='cover'?Math.max(dw/iw,dh/ih):Math.min(dw/iw,dh/ih);dw=iw*s;dh=ih*s;}ctx.save();ctx.beginPath();ctx.rect(x,y,c.cw,c.ch);ctx.clip();ctx.drawImage(img,x+(c.cw-dw)/2,y+(c.ch-dh)/2,dw,dh);ctx.restore();}}$('warning').textContent=messages.join(' ');$('download').disabled=!safe||!items.length||pending>0;return cap;}
+function draw(){autoSize();const key=fillGridKey();if(fillResult&&fillResultKey!==key){fillResult=null;fillResultKey=null;}const c=config(),cap=c.cols*c.rows,w=c.cols*c.cw+(c.cols-1)*c.gap+2*c.pad,h=c.rows*c.ch+(c.rows-1)*c.gap+2*c.pad;const used=Math.min(items.length,cap);$('stats').textContent=`${used} / ${cap} obrazów · ${cap-used} pustych`; $('dimensions').textContent=`Wynik: ${w} × ${h} px`; $('bgLabel').classList.toggle('hidden',$('transparent').checked);let messages=[];if(notice)messages.push(notice);if(items.length>cap)messages.push(`${items.length-cap} obrazów poza gridem (nie zostaną wyeksportowane).`);if(pending)messages.push('Wczytywanie obrazów…');const safe=w<=16384&&h<=16384&&w*h<=32000000;if(!safe){messages.push('Za duży wynik. Zmniejsz rozmiar cella lub liczbę kolumn/wierszy (limit 32 MP, bok 16384 px).');canvas.width=1;canvas.height=1;canvas.style.display='none';}else{canvas.style.display='block';if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=$('smooth').checked;if(!$('transparent').checked){ctx.fillStyle=$('bg').value;ctx.fillRect(0,0,w,h);}for(let i=0;i<used;i++){const img=items[i].img,x=c.pad+(i%c.cols)*(c.cw+c.gap),y=c.pad+Math.floor(i/c.cols)*(c.ch+c.gap);let dw=c.cw,dh=c.ch;const iw=img.naturalWidth,ih=img.naturalHeight;if(c.fit!=='stretch'){const s=c.fit==='pixel'?1:c.fit==='cover'?Math.max(dw/iw,dh/ih):Math.min(dw/iw,dh/ih);dw=iw*s;dh=ih*s;}ctx.save();ctx.beginPath();ctx.rect(x,y,c.cw,c.ch);ctx.clip();ctx.drawImage(img,x+(c.cw-dw)/2,y+(c.ch-dh)/2,dw,dh);ctx.restore();}}if(safe&&fillResult){ctx.clearRect(0,0,w,h);ctx.drawImage(fillResult,0,0);}$('fillEdited').classList.toggle('hidden',!fillResult);$('fillRevert').classList.toggle('hidden',!fillResult);$('warning').textContent=messages.join(' ');$('download').disabled=!safe||!items.length||pending>0;$('fillOpen').disabled=$('download').disabled;return cap;}
 function move(from,to){if(from<0||to<0||from>=items.length||to>=items.length||from===to)return;const [item]=items.splice(from,1);items.splice(to,0,item);render();}
 function render(){const cap=draw(),q=$('queue');q.replaceChildren();$('queueEmpty').classList.toggle('hidden',items.length>0);$('clear').disabled=!items.length&&!pending;$('sort').disabled=items.length<2;items.forEach((item,i)=>{const tile=document.createElement('div');tile.className='tile'+(i>=cap?' excess':'');tile.draggable=true;tile.addEventListener('dragstart',e=>{dragId=item.id;e.dataTransfer.setData('text/plain',String(item.id));e.dataTransfer.effectAllowed='move';});tile.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.target').forEach(t=>t.classList.remove('target'));});tile.addEventListener('dragover',e=>{if(dragId!==null){e.preventDefault();tile.classList.add('target');}});tile.addEventListener('dragleave',()=>tile.classList.remove('target'));tile.addEventListener('drop',e=>{if(dragId!==null){e.preventDefault();e.stopPropagation();const from=items.findIndex(v=>v.id===dragId);dragId=null;move(from,i);}});const img=document.createElement('img');img.src=item.url;img.alt=item.name;img.draggable=false;const num=document.createElement('span');num.className='num';num.textContent=i+1;const del=document.createElement('button');del.className='remove';del.textContent='×';del.title='Usuń obraz';del.setAttribute('aria-label','Usuń '+item.name);del.onclick=()=>{URL.revokeObjectURL(item.url);items.splice(items.indexOf(item),1);render();};const name=document.createElement('span');name.className='name';name.textContent=item.name;name.title=item.name;const arrows=document.createElement('div');arrows.className='move';for(const [delta,txt] of [[-1,'←'],[1,'→']]){const b=document.createElement('button');b.textContent=txt;b.title=delta<0?'Przesuń wcześniej':'Przesuń później';b.disabled=i+delta<0||i+delta>=items.length;b.onclick=()=>move(i,i+delta);arrows.append(b);}tile.append(img,num,del,name,arrows);q.append(tile);});}
 function load(file){return new Promise(resolve=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({id:++serial,img,url,name:file.name});img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};img.src=url;});}
@@ -162,4 +171,164 @@ $('cropSave').onclick=()=>cropAction('download');$('cropCollect').onclick=()=>cr
 $('cropSendAll').onclick=()=>{if(crops.length){add(crops.map(v=>v.file));$('cropStatus').textContent='Dodano '+crops.length+' wycinków do kolejki grida.';}};
 $('cropClear').onclick=()=>{for(const item of crops)URL.revokeObjectURL(item.url);crops.length=0;cropRenderList();};
 cropUpdateButtons();
+
+// Fill Regions: freehand selection and local texture synthesis in a dedicated dialog.
+const fillDialog=$('fillDialog'),fillCanvas=$('fillCanvas'),fillOverlay=$('fillOverlay'),fillContext=fillCanvas.getContext('2d',{willReadFrequently:true}),fillOverlayContext=fillOverlay.getContext('2d');
+let fillPaths=[],fillActive=null,fillHistory=[],fillHistoryBytes=0,fillBase=null,fillSessionKey=null,fillWorker=null,fillBusy=false,fillDirty=false,fillSession=0;
+function fillSetStatus(msg){$('fillStatus').textContent=msg;}
+function fillButtons(){
+ $('fillRun').disabled=fillBusy||!fillPaths.length;
+ $('fillClearSelection').disabled=fillBusy||!fillPaths.length;
+ $('fillUndo').disabled=fillBusy||!fillHistory.length;
+ $('fillReset').disabled=fillBusy||!fillDirty;
+ $('fillApply').disabled=fillBusy||!fillDirty;
+ $('fillOverlay').style.cursor=fillBusy?'wait':'crosshair';
+}
+function fillLayout(){
+ if(!fillDialog.open)return;const w=fillCanvas.width,h=fillCanvas.height,body=$('fillBody'),zoom=$('fillZoom').value;
+ const scale=zoom==='fit'?Math.max(.001,Math.min((body.clientWidth-26)/w,(body.clientHeight-26)/h,4)):Number(zoom);
+ $('fillStage').style.width=Math.max(1,w*scale)+'px';$('fillStage').style.height=Math.max(1,h*scale)+'px';
+}
+function fillPaintPaths(){
+ const g=fillOverlayContext;g.clearRect(0,0,fillOverlay.width,fillOverlay.height);
+ const scale=fillOverlay.getBoundingClientRect().width/fillOverlay.width||1;
+ g.lineWidth=1.5/scale;g.lineJoin='round';g.lineCap='round';g.strokeStyle='#89b9ff';g.fillStyle='#78aaff55';
+ for(const points of [...fillPaths,...(fillActive?[fillActive.points]:[])]){
+  if(points.length<2)continue;g.beginPath();g.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)g.lineTo(points[i].x,points[i].y);g.closePath();g.fill();g.stroke();
+ }
+}
+function fillOpenEditor(){
+ if($('fillOpen').disabled)return;
+ // Limit working memory, including the overlay and source snapshot.
+ if(canvas.width*canvas.height>12000000){notice='Fill regions obsługuje grid do 12 MP. Zmniejsz rozmiar wyniku.';render();return;}
+ fillSession++;fillPaths=[];fillActive=null;fillHistory=[];fillHistoryBytes=0;fillDirty=false;fillBusy=false;fillSessionKey=fillGridKey();
+ fillCanvas.width=fillOverlay.width=canvas.width;fillCanvas.height=fillOverlay.height=canvas.height;
+ fillContext.clearRect(0,0,canvas.width,canvas.height);fillContext.drawImage(canvas,0,0);
+ fillBase=document.createElement('canvas');fillBase.width=canvas.width;fillBase.height=canvas.height;fillBase.getContext('2d').drawImage(canvas,0,0);
+ $('fillZoom').value='fit';fillDialog.showModal();fillLayout();fillPaintPaths();fillButtons();fillSetStatus('Narysuj region lasso.');
+}
+function fillCloseEditor(){
+ fillSession++;if(fillWorker){fillWorker.terminate();fillWorker=null;}fillBusy=false;fillPaths=[];fillActive=null;fillHistory=[];fillHistoryBytes=0;fillBase=null;fillDirty=false;fillCanvas.width=fillOverlay.width=1;fillCanvas.height=fillOverlay.height=1;
+}
+$('fillOpen').onclick=fillOpenEditor;
+$('fillCancel').onclick=()=>fillDialog.close();
+fillDialog.addEventListener('close',fillCloseEditor);
+$('fillZoom').onchange=()=>{fillLayout();fillPaintPaths();};
+window.addEventListener('resize',()=>{if(fillDialog.open){fillLayout();fillPaintPaths();}});
+function fillPoint(e){
+ const b=fillOverlay.getBoundingClientRect();return {x:Math.max(0,Math.min(fillCanvas.width,(e.clientX-b.left)*fillCanvas.width/b.width)),y:Math.max(0,Math.min(fillCanvas.height,(e.clientY-b.top)*fillCanvas.height/b.height))};
+}
+fillOverlay.onpointerdown=e=>{
+ if(fillBusy||fillActive||e.button!==0)return;e.preventDefault();fillOverlay.setPointerCapture(e.pointerId);fillActive={id:e.pointerId,points:[fillPoint(e)]};fillPaintPaths();
+};
+function fillAddPoint(e,force=false){
+ if(!fillActive||e.pointerId!==fillActive.id)return;
+ const p=fillPoint(e),points=fillActive.points,last=points[points.length-1];
+ if(force||Math.hypot(p.x-last.x,p.y-last.y)>=.7)points.push(p);
+}
+fillOverlay.onpointermove=e=>{if(fillActive&&e.pointerId===fillActive.id){fillAddPoint(e);fillPaintPaths();}};
+fillOverlay.onpointerup=e=>{
+ if(!fillActive||e.pointerId!==fillActive.id)return;fillAddPoint(e,true);if(fillActive.points.length>=3)fillPaths.push(fillActive.points);fillActive=null;fillPaintPaths();fillButtons();fillSetStatus(fillPaths.length+' zaznaczeń.');
+};
+fillOverlay.onpointercancel=fillOverlay.onlostpointercapture=e=>{if(fillActive&&e.pointerId===fillActive.id){fillActive=null;fillPaintPaths();}};
+$('fillClearSelection').onclick=()=>{fillPaths=[];fillActive=null;fillPaintPaths();fillButtons();fillSetStatus('Zaznaczenia usunięte.');};
+function fillUndoLast(){
+ if(fillBusy||!fillHistory.length)return;const item=fillHistory.pop();fillHistoryBytes-=item.image.data.byteLength;fillContext.putImageData(item.image,item.x,item.y);fillDirty=item.wasDirty;fillButtons();fillSetStatus('Cofnięto ostatnie wypełnienie.');
+}
+$('fillUndo').onclick=fillUndoLast;
+fillDialog.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();fillUndoLast();}});
+$('fillReset').onclick=()=>{if(!fillBase||fillBusy)return;fillContext.clearRect(0,0,fillCanvas.width,fillCanvas.height);fillContext.drawImage(fillBase,0,0);fillHistory=[];fillHistoryBytes=0;fillDirty=false;fillPaths=[];fillPaintPaths();fillButtons();fillSetStatus('Przywrócono obraz z początku sesji.');};
+$('fillRevert').onclick=()=>{fillResult=null;fillResultKey=null;render();};
+$('fillApply').onclick=()=>{
+ if(fillBusy||!fillDirty)return;if(fillSessionKey!==fillGridKey()){fillSetStatus('Grid zmienił się podczas edycji. Otwórz edytor ponownie.');return;}
+ const result=document.createElement('canvas');result.width=fillCanvas.width;result.height=fillCanvas.height;result.getContext('2d').drawImage(fillCanvas,0,0);fillResult=result;fillResultKey=fillSessionKey;fillDialog.close();render();
+};
+// Worker-compatible algorithm. Flood inward from the original unmasked boundary,
+// choosing source pixels by local patch context, coherent neighbor offsets and
+// proximity. Original pixels only are eligible as samples; the mask is never sampled.
+function fillTexture(data,mask,w,h){
+ const size=w*h,source=new Uint8ClampedArray(data),nearest=new Int32Array(size),queue=new Int32Array(size);
+ nearest.fill(-1);let tail=0,selected=0;
+ const valid=(x,y)=>x>=0&&y>=0&&x<w&&y<h;
+ for(let p=0;p<size;p++){
+  if(!mask[p])continue;selected++;const x=p%w,y=(p/w)|0;
+  let q=-1;
+  if(x>0&&!mask[p-1])q=p-1;else if(x+1<w&&!mask[p+1])q=p+1;else if(y>0&&!mask[p-w])q=p-w;else if(y+1<h&&!mask[p+w])q=p+w;
+  if(q>=0){nearest[p]=q;queue[tail++]=p;}
+ }
+ if(!selected)throw Error('Zaznaczenie jest zbyt małe.');
+ if(!tail)throw Error('Brak pikseli źródłowych poza zaznaczeniem.');
+ if(selected>600000)throw Error('Zaznacz maksymalnie 600 000 pikseli w jednym przebiegu.');
+ // Multi-source BFS provides a local exterior reference for every selected pixel.
+ for(let head=0;head<tail;head++){
+  const p=queue[head],x=p%w,y=(p/w)|0;
+  if(x&&mask[p-1]&&nearest[p-1]<0){nearest[p-1]=nearest[p];queue[tail++]=p-1;}
+  if(x+1<w&&mask[p+1]&&nearest[p+1]<0){nearest[p+1]=nearest[p];queue[tail++]=p+1;}
+  if(y&&mask[p-w]&&nearest[p-w]<0){nearest[p-w]=nearest[p];queue[tail++]=p-w;}
+  if(y+1<h&&mask[p+w]&&nearest[p+w]<0){nearest[p+w]=nearest[p];queue[tail++]=p+w;}
+ }
+ const mapped=new Int32Array(size);mapped.fill(-1);
+ const offsets=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2]];
+ let seed=123456789;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;}
+ function diff(a,ai,b,bi){const aa=a[ai+3],ba=b[bi+3],ar=aa/255,br=ba/255;const dr=a[ai]*ar-b[bi]*br,dg=a[ai+1]*ar-b[bi+1]*br,db=a[ai+2]*ar-b[bi+2]*br,da=aa-ba;return dr*dr+dg*dg+db*db+da*da*2;}
+ for(let head=0;head<tail;head++){
+  const p=queue[head],x=p%w,y=(p/w)|0,near=nearest[p],nx=near%w,ny=(near/w)|0;
+  const context=[];
+  for(const [dx,dy] of offsets){const tx=x+dx,ty=y+dy;if(!valid(tx,ty))continue;const t=ty*w+tx;if(mask[t]&&mapped[t]<0)continue;context.push([dx,dy,t,mask[t]?1:3]);}
+  let best=near,bestScore=Infinity;
+  function candidate(cx,cy){
+   if(!valid(cx,cy))return;const q=cy*w+cx;if(mask[q])return;
+   let sum=0,weight=0;
+   for(const [dx,dy,t,k] of context){
+    const sx=cx+dx,sy=cy+dy;if(!valid(sx,sy)||mask[sy*w+sx]){sum+=1600*k;weight+=k;continue;}
+    sum+=diff(data,t*4,source,(sy*w+sx)*4)*k;weight+=k;
+   }
+   const ddx=cx-nx,ddy=cy-ny,score=(weight?sum/weight:0)+.7*(ddx*ddx+ddy*ddy);
+   if(score<bestScore){bestScore=score;best=q;}
+  }
+  candidate(nx,ny);
+  for(const [dx,dy,t] of context){if(mask[t]&&mapped[t]>=0){const q=mapped[t];candidate(q%w-dx,((q/w)|0)-dy);candidate(q%w,(q/w)|0);}}
+  for(let i=0;i<16;i++){const radius=i<6?4:i<12?12:32;candidate(nx+Math.floor((rnd()*2-1)*radius),ny+Math.floor((rnd()*2-1)*radius));}
+  mapped[p]=best;const a=p*4,b=best*4;data[a]=source[b];data[a+1]=source[b+1];data[a+2]=source[b+2];data[a+3]=source[b+3];
+ }
+ return selected;
+}
+function fillWorkerMain(){
+ self.onmessage=e=>{try{const {pixels,mask,w,h}=e.data;const data=new Uint8ClampedArray(pixels),m=new Uint8Array(mask);const count=FILL_ALGORITHM(data,m,w,h);self.postMessage({pixels:data.buffer,count},[data.buffer]);}catch(err){self.postMessage({error:err.message||'Błąd wypełnienia.'});}};
+}
+function fillSelection(){
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ for(const path of fillPaths)for(const p of path){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);}
+ const pad=48,x=Math.max(0,Math.floor(minX)-pad),y=Math.max(0,Math.floor(minY)-pad),w=Math.min(fillCanvas.width,Math.ceil(maxX)+pad)-x,h=Math.min(fillCanvas.height,Math.ceil(maxY)+pad)-y;
+ if(w<=0||h<=0||w*h>8000000)throw Error('Za duży obszar roboczy. Wypełniaj regiony w mniejszych grupach.');
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';
+ for(const path of fillPaths){g.beginPath();g.moveTo(path[0].x-x,path[0].y-y);for(let i=1;i<path.length;i++)g.lineTo(path[i].x-x,path[i].y-y);g.closePath();g.fill();}
+ const rgba=g.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h);let count=0;for(let i=0;i<mask.length;i++)if(rgba[i*4+3]>=128){mask[i]=1;count++;}
+ if(!count)throw Error('Zaznaczenie jest zbyt małe.');if(count>600000)throw Error('Zaznacz maksymalnie 600 000 pikseli w jednym przebiegu.');
+ return {x,y,w,h,mask};
+}
+$('fillRun').onclick=()=>{
+ if(fillBusy||!fillPaths.length)return;
+ let selection,original;try{selection=fillSelection();original=fillContext.getImageData(selection.x,selection.y,selection.w,selection.h);}catch(err){fillSetStatus(err.message);return;}
+ const {x,y,w,h,mask}=selection,session=fillSession,wasDirty=fillDirty;
+ const pixels=new Uint8ClampedArray(original.data);
+ fillBusy=true;fillButtons();fillSetStatus('Dopasowywanie lokalnej tekstury…');
+ function finish(error,result){
+  if(session!==fillSession)return;
+  if(fillWorker){fillWorker.terminate();fillWorker=null;}fillBusy=false;
+  if(error){fillSetStatus(error);fillButtons();return;}
+  fillContext.putImageData(new ImageData(new Uint8ClampedArray(result.pixels),w,h),x,y);
+  fillHistory.push({image:original,x,y,wasDirty});fillHistoryBytes+=original.data.byteLength;
+  while(fillHistory.length>1&&(fillHistory.length>8||fillHistoryBytes>64*1024*1024)){fillHistoryBytes-=fillHistory.shift().image.data.byteLength;}
+  fillDirty=true;fillPaths=[];fillPaintPaths();fillButtons();fillSetStatus('Wypełniono '+result.count.toLocaleString('pl-PL')+' px. Możesz zaznaczyć kolejny region.');
+ }
+ try{
+  const js='const FILL_ALGORITHM='+fillTexture.toString()+';('+fillWorkerMain.toString()+')();',url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
+  try{fillWorker=new Worker(url);}finally{URL.revokeObjectURL(url);}
+  fillWorker.onmessage=e=>finish(e.data.error||null,e.data);
+  fillWorker.onerror=e=>{e.preventDefault();finish('Nie udało się uruchomić wypełniania: '+e.message);};
+  fillWorker.postMessage({pixels:pixels.buffer,mask:mask.buffer,w,h},[pixels.buffer,mask.buffer]);
+ }catch(err){finish('Nie udało się uruchomić wypełniania: '+err.message);}
+};
+
 </script></body></html>
