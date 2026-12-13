@@ -46,9 +46,9 @@
 <div class="panel"><div class="bar"><h2>Zebrane wycinki</h2><div class="actions"><button id="cropSendAll" disabled>Dodaj wszystkie do grida</button><button id="cropClear" disabled>Usuń wszystkie</button><button id="cropGoGrid">Przejdź do grida</button></div></div><p class="hint">Dodawaj wycinki z różnych obrazów. Zostaną przekazane w kolejności widocznej poniżej. Przełączanie zakładek nie usuwa kolejki.</p><div class="queue crop-list" id="cropList"></div></div></section>
 </div></main>
 <dialog id="fillDialog" aria-labelledby="fillTitle">
-<div class="fill-toolbar"><h2 id="fillTitle">Fill regions · Lasso</h2><label>Zoom<select id="fillZoom"><option value="fit">Dopasuj</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label><button id="fillClearSelection">Usuń zaznaczenia</button><button id="fillUndo">Cofnij</button><button id="fillReset">Reset edycji</button><button class="primary" id="fillRun">Wypełnij zaznaczone</button><button id="fillCancel">Anuluj / zamknij</button><button class="primary" id="fillApply">Zastosuj do grida</button></div>
+<div class="fill-toolbar"><h2 id="fillTitle">Fill regions · Lasso</h2><label>Zoom<select id="fillZoom"><option value="fit">Dopasuj</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label><label>Strategia<select id="fillStrategy" aria-describedby="fillStrategyHint"><option value="texture">Content-aware texture</option><option value="dark">Dark pixels only</option><option value="bright">Bright pixels only</option><option value="dominant">Dominant color</option><option value="nearest">Nearest boundary</option><option value="random">Random local texture</option><option value="smooth">Smooth interpolation</option></select></label><button id="fillClearSelection">Usuń zaznaczenia</button><button id="fillUndo">Cofnij</button><button id="fillReset">Reset edycji</button><button class="primary" id="fillRun">Wypełnij zaznaczone</button><button id="fillCancel">Anuluj / zamknij</button><button class="primary" id="fillApply">Zastosuj do grida</button></div>
 <div class="fill-body" id="fillBody"><div class="fill-stage" id="fillStage"><canvas id="fillCanvas"></canvas><canvas id="fillOverlay" aria-label="Narysuj zamknięty region lasso"></canvas></div></div>
-<div class="fill-footer"><p class="hint">Przeciągnij myszą, aby obrysować region. Zaznaczenie zamknie się automatycznie. Możesz dodać kilka regionów. Wypełnienie korzysta z lokalnych pikseli, nie z AI. Ctrl+Z cofa wypełnienie.</p><span id="fillStatus" role="status" aria-live="polite"></span></div>
+<div class="fill-footer"><p class="hint">Przeciągnij myszą, aby obrysować region. Zaznaczenie zamknie się automatycznie. Możesz dodać kilka regionów. Wypełnienie korzysta z lokalnych pikseli, nie z AI. Ctrl+Z cofa wypełnienie. <span id="fillStrategyHint" style="display:block;color:var(--accent);margin-top:5px"></span></p><span id="fillStatus" role="status" aria-live="polite"></span></div>
 </dialog>
 <script>
 'use strict';
@@ -176,7 +176,19 @@ cropUpdateButtons();
 const fillDialog=$('fillDialog'),fillCanvas=$('fillCanvas'),fillOverlay=$('fillOverlay'),fillContext=fillCanvas.getContext('2d',{willReadFrequently:true}),fillOverlayContext=fillOverlay.getContext('2d');
 let fillPaths=[],fillActive=null,fillHistory=[],fillHistoryBytes=0,fillBase=null,fillSessionKey=null,fillWorker=null,fillBusy=false,fillDirty=false,fillSession=0;
 function fillSetStatus(msg){$('fillStatus').textContent=msg;}
+const fillStrategyDescriptions={
+ texture:'Dopasowuje lokalne wzory i krawędzie na podstawie sąsiednich pikseli.',
+ dark:'Kopiuje najciemniejsze widoczne próbki z lokalnego otoczenia; dobre do ciemnych teł.',
+ bright:'Kopiuje najjaśniejsze widoczne próbki z lokalnego otoczenia; dobre do jasnych teł.',
+ dominant:'Wybiera jeden dominujący kolor z otoczenia każdego spójnego regionu.',
+ nearest:'Rozciąga najbliższe piksele krawędzi do środka bez mieszania kolorów.',
+ random:'Losuje oryginalne piksele z lokalnego otoczenia; zachowuje paletę i ziarnistość.',
+ smooth:'Interpoluje kolory z przeciwnych krawędzi; dobre do gradientów, nie do ostrych tekstur.'
+};
+function fillStrategyHint(){$('fillStrategyHint').textContent=fillStrategyDescriptions[$('fillStrategy').value];}
+$('fillStrategy').onchange=fillStrategyHint;fillStrategyHint();
 function fillButtons(){
+ $('fillStrategy').disabled=fillBusy;
  $('fillRun').disabled=fillBusy||!fillPaths.length;
  $('fillClearSelection').disabled=fillBusy||!fillPaths.length;
  $('fillUndo').disabled=fillBusy||!fillHistory.length;
@@ -246,7 +258,7 @@ $('fillApply').onclick=()=>{
 // Worker-compatible algorithm. Flood inward from the original unmasked boundary,
 // choosing source pixels by local patch context, coherent neighbor offsets and
 // proximity. Original pixels only are eligible as samples; the mask is never sampled.
-function fillTexture(data,mask,w,h){
+function fillTexture(data,mask,w,h,strategy='texture'){
  const size=w*h,source=new Uint8ClampedArray(data),nearest=new Int32Array(size),queue=new Int32Array(size);
  nearest.fill(-1);let tail=0,selected=0;
  const valid=(x,y)=>x>=0&&y>=0&&x<w&&y<h;
@@ -267,6 +279,81 @@ function fillTexture(data,mask,w,h){
   if(y&&mask[p-w]&&nearest[p-w]<0){nearest[p-w]=nearest[p];queue[tail++]=p-w;}
   if(y+1<h&&mask[p+w]&&nearest[p+w]<0){nearest[p+w]=nearest[p];queue[tail++]=p+w;}
  }
+
+ // Strategies use only unmasked source pixels. All writes stay inside the mask.
+ const copy=(p,q)=>{const a=p*4,b=q*4;data[a]=source[b];data[a+1]=source[b+1];data[a+2]=source[b+2];data[a+3]=source[b+3];};
+ const luminance=q=>.2126*source[q*4]+.7152*source[q*4+1]+.0722*source[q*4+2];
+ if(strategy==='dominant'){
+  // Independently find the modal color of the 3-pixel exterior band of each
+  // connected component. Similar colors are grouped into 16-level buckets.
+  const seen=new Int32Array(size);let component=0;
+  for(let root=0;root<size;root++){
+   if(mask[root]!==1)continue;component++;let end=1;queue[0]=root;mask[root]=2;
+   const samples=[],hist=new Map();
+   function sample(q){
+    if(mask[q]||seen[q]===component)return;seen[q]=component;samples.push(q);
+    const i=q*4,a=source[i+3],key=a===0?0:1+((source[i]>>4)<<12)+((source[i+1]>>4)<<8)+((source[i+2]>>4)<<4)+(a>>4);
+    let v=hist.get(key);if(!v){v={count:0,r:0,g:0,b:0,a:0};hist.set(key,v);}v.count++;v.r+=a?source[i]:0;v.g+=a?source[i+1]:0;v.b+=a?source[i+2]:0;v.a+=a;
+   }
+   for(let head=0;head<end;head++){
+    const p=queue[head],x=p%w,y=(p/w)|0;
+    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+     const nx=x+dx,ny=y+dy;if(!valid(nx,ny))continue;const q=ny*w+nx;
+     if(mask[q]===1){mask[q]=2;queue[end++]=q;}
+     else if(!mask[q])for(let step=1;step<=3;step++){const sx=x+dx*step,sy=y+dy*step;if(!valid(sx,sy)||mask[sy*w+sx])break;sample(sy*w+sx);}
+    }
+   }
+   let winner=-1,best=null;for(const [key,v] of hist){if(!best||v.count>best.count){winner=key;best=v;}}
+   if(!best)throw Error('Brak próbek dla jednego z regionów.');
+   let chosen=samples[0],distance=Infinity;
+   for(const q of samples){const i=q*4,a=source[i+3],key=a===0?0:1+((source[i]>>4)<<12)+((source[i+1]>>4)<<8)+((source[i+2]>>4)<<4)+(a>>4);if(key!==winner)continue;
+    const d=(source[i]-best.r/best.count)**2+(source[i+1]-best.g/best.count)**2+(source[i+2]-best.b/best.count)**2+(a-best.a/best.count)**2;if(d<distance){chosen=q;distance=d;}
+   }
+   for(let i=0;i<end;i++)copy(queue[i],chosen);
+  }
+  return selected;
+ }
+ if(strategy==='nearest'){for(let i=0;i<tail;i++)copy(queue[i],nearest[queue[i]]);return selected;}
+ if(strategy==='dark'||strategy==='bright'||strategy==='random'){
+  // Sample a neighborhood around the nearest original boundary pixel.
+  // Alpha-zero pixels are ignored for brightness if any visible sample exists.
+  let state=237731;function random(){state=(Math.imul(state,1664525)+1013904223)|0;return(state>>>0)/4294967296;}
+  const radius=strategy==='random'?8:12;
+  for(let i=0;i<tail;i++){
+   const p=queue[i],near=nearest[p],nx=near%w,ny=(near/w)|0;
+   let chosen=near,bestScore=strategy==='dark'?Infinity:-Infinity,count=0;
+   function sample(q){
+    if(mask[q])return;
+    if(strategy==='random'){count++;if(random()<1/count)chosen=q;return;}
+    if(!source[q*4+3])return;
+    const score=luminance(q);
+    if(strategy==='dark'?score<bestScore:score>bestScore){bestScore=score;chosen=q;}
+   }
+   sample(near);
+   // Coarse sampling plus the immediate neighborhood; bounded work per pixel.
+   for(let dy=-radius;dy<=radius;dy+=4)for(let dx=-radius;dx<=radius;dx+=4)if(valid(nx+dx,ny+dy))sample((ny+dy)*w+nx+dx);
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(valid(nx+dx,ny+dy))sample((ny+dy)*w+nx+dx);
+   copy(p,chosen);
+  }
+  return selected;
+ }
+ if(strategy==='smooth'){
+  // Interpolate first unmasked samples on eight rays, weighted by distance.
+  // Blend premultiplied colors so transparency does not create dark fringes.
+  const rays=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+  for(let i=0;i<tail;i++){
+   const p=queue[i],x=p%w,y=(p/w)|0;let r=0,g=0,b=0,a=0,sum=0;
+   for(const [dx,dy] of rays)for(let step=1;step<=96;step++){
+    const sx=x+dx*step,sy=y+dy*step;if(!valid(sx,sy))break;const q=sy*w+sx;if(mask[q])continue;
+    const k=q*4,alpha=source[k+3]/255,weight=1/(step*Math.hypot(dx,dy));
+    r+=source[k]*alpha*weight;g+=source[k+1]*alpha*weight;b+=source[k+2]*alpha*weight;a+=alpha*weight;sum+=weight;break;
+   }
+   if(!sum){copy(p,nearest[p]);continue;}
+   const k=p*4;data[k]=a?r/a:0;data[k+1]=a?g/a:0;data[k+2]=a?b/a:0;data[k+3]=255*a/sum;
+  }
+  return selected;
+ }
+ if(strategy!=='texture')throw Error('Nieznana strategia wypełniania.');
  const mapped=new Int32Array(size);mapped.fill(-1);
  const offsets=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2]];
  let seed=123456789;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;}
@@ -294,7 +381,7 @@ function fillTexture(data,mask,w,h){
  return selected;
 }
 function fillWorkerMain(){
- self.onmessage=e=>{try{const {pixels,mask,w,h}=e.data;const data=new Uint8ClampedArray(pixels),m=new Uint8Array(mask);const count=FILL_ALGORITHM(data,m,w,h);self.postMessage({pixels:data.buffer,count},[data.buffer]);}catch(err){self.postMessage({error:err.message||'Błąd wypełnienia.'});}};
+ self.onmessage=e=>{try{const {pixels,mask,w,h,strategy}=e.data;const data=new Uint8ClampedArray(pixels),m=new Uint8Array(mask);const count=FILL_ALGORITHM(data,m,w,h,strategy);self.postMessage({pixels:data.buffer,count},[data.buffer]);}catch(err){self.postMessage({error:err.message||'Błąd wypełnienia.'});}};
 }
 function fillSelection(){
  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
@@ -311,8 +398,8 @@ $('fillRun').onclick=()=>{
  if(fillBusy||!fillPaths.length)return;
  let selection,original;try{selection=fillSelection();original=fillContext.getImageData(selection.x,selection.y,selection.w,selection.h);}catch(err){fillSetStatus(err.message);return;}
  const {x,y,w,h,mask}=selection,session=fillSession,wasDirty=fillDirty;
- const pixels=new Uint8ClampedArray(original.data);
- fillBusy=true;fillButtons();fillSetStatus('Dopasowywanie lokalnej tekstury…');
+ const pixels=new Uint8ClampedArray(original.data),strategy=$('fillStrategy').value,strategyName=$('fillStrategy').selectedOptions[0].textContent;
+ fillBusy=true;fillButtons();fillSetStatus('Wypełnianie: '+strategyName+'…');
  function finish(error,result){
   if(session!==fillSession)return;
   if(fillWorker){fillWorker.terminate();fillWorker=null;}fillBusy=false;
@@ -320,14 +407,14 @@ $('fillRun').onclick=()=>{
   fillContext.putImageData(new ImageData(new Uint8ClampedArray(result.pixels),w,h),x,y);
   fillHistory.push({image:original,x,y,wasDirty});fillHistoryBytes+=original.data.byteLength;
   while(fillHistory.length>1&&(fillHistory.length>8||fillHistoryBytes>64*1024*1024)){fillHistoryBytes-=fillHistory.shift().image.data.byteLength;}
-  fillDirty=true;fillPaths=[];fillPaintPaths();fillButtons();fillSetStatus('Wypełniono '+result.count.toLocaleString('pl-PL')+' px. Możesz zaznaczyć kolejny region.');
+  fillDirty=true;fillPaths=[];fillPaintPaths();fillButtons();fillSetStatus(strategyName+': wypełniono '+result.count.toLocaleString('pl-PL')+' px. Możesz zaznaczyć kolejny region.');
  }
  try{
   const js='const FILL_ALGORITHM='+fillTexture.toString()+';('+fillWorkerMain.toString()+')();',url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
   try{fillWorker=new Worker(url);}finally{URL.revokeObjectURL(url);}
   fillWorker.onmessage=e=>finish(e.data.error||null,e.data);
   fillWorker.onerror=e=>{e.preventDefault();finish('Nie udało się uruchomić wypełniania: '+e.message);};
-  fillWorker.postMessage({pixels:pixels.buffer,mask:mask.buffer,w,h},[pixels.buffer,mask.buffer]);
+  fillWorker.postMessage({pixels:pixels.buffer,mask:mask.buffer,w,h,strategy},[pixels.buffer,mask.buffer]);
  }catch(err){finish('Nie udało się uruchomić wypełniania: '+err.message);}
 };
 
