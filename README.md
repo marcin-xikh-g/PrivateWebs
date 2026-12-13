@@ -14,6 +14,8 @@ Image Grid Merger obsługuje drag & drop, własny rozmiar grida i celli, przezro
 
 **Layer Studio** — edytor rastrowy z niezależnymi warstwami, importem i wklejaniem obrazów, pędzlem, gumką, zaznaczeniem, wiadrem, kształtami, transformacjami, filtrami, trybami mieszania, historią cofania, eksportem PNG i zapisem edytowalnego projektu JSON. Przetwarzanie lokalne w przeglądarce.
 
+Renderer Layer Studio: **Canvas 2D Dirty Rect**. Pędzel i gumka odświeżają zmieniony obszar bez oczekiwania na klatkę animacji; uwzględniają zaznaczenie, położenie, krycie i mieszanie warstw. Bez PixiJS i zależności CDN. Opcjonalny test integracyjny: `node tests/layer-studio-dirty-rect.cjs` (wymaga zewnętrznej instalacji Puppeteera, wskazywanej również przez `PUPPETEER_MODULE`; przeglądarkę można wskazać przez `CHROME_PATH`).
+
 **LayerStudioManyVariants** — osobny, uproszczony projekt do rysowania z pędzlami i warstwami. Sześć przełączanych rendererów: 2D Direct, 2D Desync, rAF Batch, Dirty Rect, Layer Stack i Offscreen Worker. Działa offline po otwarciu `docs/layer-studio-many-variants/index.html` z dysku; zachowaj obok `app.js` i `style.css`. Bez instalacji, serwera i zależności sieciowych. [Opis podejść i źródła](docs/layer-studio-many-variants/README.md).
 
 ## GitHub Pages
