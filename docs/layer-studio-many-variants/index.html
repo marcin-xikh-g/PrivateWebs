@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15171c">
+  <title>LayerStudioManyVariants — PrivateWebs</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="topline"><a href="../" class="home" title="PrivateWebs">◈</a><h1>LayerStudio<span>ManyVariants</span></h1><span class="offline">Lokalnie · offline</span><div class="spacer"></div><button id="fit">Dopasuj</button><button id="actual">1:1</button><button id="export" class="primary">Zapisz PNG</button></div>
+    <div class="render-heading"><span>SPOSÓB RENDEROWANIA</span><span>Ten sam rysunek. Sześć różnych ścieżek.</span></div>
+    <nav id="renderTabs" role="tablist" aria-label="Sposób renderowania"></nav>
+    <div id="enginePanel" role="tabpanel" aria-labelledby="tab-dirty"><strong id="engineName"></strong><span id="engineDescription"></span></div>
+  </header>
+  <main>
+    <aside class="brush-panel">
+      <h2>Pędzle</h2><div id="brushes" class="brushes">
+        <button data-brush="round" class="selected"><i class="round"></i>Okrągły <kbd>B</kbd></button>
+        <button data-brush="soft"><i class="soft"></i>Miękki</button>
+        <button data-brush="square"><i class="square"></i>Kwadratowy</button>
+        <button data-brush="eraser"><i class="eraser"></i>Gumka <kbd>E</kbd></button>
+      </div>
+      <label class="color-label" for="color">Kolor<input type="color" id="color" value="#a6b8ff"></label>
+      <div id="swatches" aria-label="Paleta kolorów"></div>
+      <label for="size">Rozmiar <output id="sizeValue">18 px</output></label><input id="size" type="range" min="1" max="200" value="18">
+      <label for="brushOpacity">Krycie pędzla <output id="brushOpacityValue">100%</output></label><input id="brushOpacity" type="range" min="1" max="100" value="100">
+      <label class="check"><input type="checkbox" id="pressure" checked>Nacisk rysika</label>
+      <div class="aside-note">Rysuj myszą, rysikiem lub palcem.<br>Próbki ruchu są scalane w ciągły ślad.</div>
+      <div class="shortcuts"><span><kbd>[</kbd> <kbd>]</kbd> Rozmiar pędzla</span><span><kbd>1</kbd> – <kbd>6</kbd> Tryb renderowania</span></div>
+    </aside>
+    <section class="viewport" id="viewport" aria-label="Obszar roboczy"><div id="sheet" aria-label="Płótno 1280 na 800 pikseli"><div id="surfaces"></div><div id="input" tabindex="0" role="application" aria-label="Rysowanie na płótnie. B: pędzel, E: gumka, klawisze 1–6: renderer."></div></div></section>
+    <aside class="layer-panel"><div class="section-title"><h2>Warstwy</h2><span id="layerCount"></span></div>
+      <button id="addLayer" class="wide">+ Nowa warstwa</button><div id="layers" aria-label="Lista warstw"></div>
+      <div class="layer-actions"><button id="duplicate">Duplikuj</button><button id="up" title="Przesuń warstwę wyżej">Wyżej</button><button id="down" title="Przesuń warstwę niżej">Niżej</button></div>
+      <label for="layerName">Nazwa warstwy</label><input id="layerName" type="text" maxlength="60">
+      <label for="layerOpacity">Krycie warstwy <output id="layerOpacityValue">100%</output></label><input id="layerOpacity" type="range" min="0" max="100" value="100">
+      <label class="check"><input id="locked" type="checkbox">Zablokuj warstwę</label>
+      <div class="bottom-actions"><button id="clearLayer">Wyczyść warstwę</button><button id="removeLayer" class="danger">Usuń warstwę</button></div>
+      <p class="aside-note">Przełączanie renderera zachowuje wszystkie warstwy. PNG zapisuje widoczne warstwy z przezroczystością.</p>
+    </aside>
+  </main>
+  <footer><span id="message" role="status">Gotowe do rysowania</span><span id="metrics">Czas CPU: —</span><span id="zoomLabel"></span><span>1280 × 800 px</span></footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
