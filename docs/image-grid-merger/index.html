@@ -5,11 +5,14 @@
 <title>Image Grid Merger</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--panel:#191c23;--line:#303640;--muted:#a6adbb;--text:#eef0f5;--accent:#a9c5ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:28px}h1{font-size:25px;margin:0 0 4px;letter-spacing:-.7px}h2{font-size:15px;margin:0 0 14px}p{margin:0;color:var(--muted)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}.tag{color:var(--muted);font-size:12px}.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.stack{display:grid;gap:14px}.drop{border:2px dashed #465165;border-radius:12px;text-align:center;padding:24px 12px;cursor:pointer;background:#151820;transition:.15s}.drop.over,.drop:hover{border-color:var(--accent);background:#222c3c}.drop strong{display:block;font-size:15px;margin:6px 0}.drop small{color:var(--muted)}button,select,input{font:inherit;color:inherit;background:#11141a;border:1px solid #3a404d;border-radius:8px;padding:8px 10px;min-width:0}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}button.primary{background:var(--accent);color:#15213b;font-weight:700;border-color:transparent;width:100%;padding:12px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:grid;gap:5px;color:var(--muted);font-size:12px}label select,label input{width:100%;font-size:14px}.wide{grid-column:1/-1}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.bar h2{margin:0}.preview{min-height:320px;display:grid;place-items:center;overflow:auto;padding:20px;margin-top:16px;border:1px solid var(--line);border-radius:10px;background-color:#20232b;background-image:conic-gradient(#292d36 25%,#20232b 0 50%,#292d36 0 75%,#20232b 0);background-size:20px 20px}canvas{display:block;max-width:100%;height:auto;box-shadow:0 4px 24px #0005;image-rendering:auto}.empty{color:var(--muted);text-align:center}.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:14px}.tile{position:relative;background:#11141a;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:grab;min-width:0}.tile.target{outline:2px solid var(--accent)}.tile.excess{opacity:.5}.tile img{display:block;width:100%;height:84px;object-fit:contain;pointer-events:none}.tile .num{position:absolute;top:5px;left:5px;background:#101217e6;padding:1px 5px;border-radius:4px;font-size:11px}.tile .remove{position:absolute;top:4px;right:4px;padding:0;width:24px;height:24px;background:#101217e6}.tile .name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:5px 7px;color:var(--muted)}.move{display:flex;gap:4px;padding:0 6px 6px}.move button{flex:1;padding:2px 4px;font-size:12px}.hint{font-size:12px;color:var(--muted)}.warn{color:#ffd18c;font-size:12px;min-height:18px}.info{font-size:12px;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.section{border-top:1px solid var(--line);padding-top:14px}.hidden{display:none!important}@media(max-width:800px){main{padding:14px}.layout{grid-template-columns:1fr}.preview{min-height:200px;padding:10px}} 
+
+.tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}.tabs button[aria-selected="true"]{background:var(--accent);color:#15213b;font-weight:700}.crop-stage{position:relative;display:block;width:fit-content;max-width:100%;margin:auto;line-height:0;touch-action:none;user-select:none;isolation:isolate}.crop-stage img{display:block;max-width:100%;width:auto;height:auto;max-height:70vh;pointer-events:none;image-rendering:auto}.crop-stage.pixel img,.crop-thumb{image-rendering:pixelated}.crop-frame{position:absolute;border:2px solid #fff;outline:1px solid #151820;box-shadow:0 0 0 200vmax #0008;cursor:move;touch-action:none}.crop-stage{overflow:hidden}.crop-handle{position:absolute;width:14px;height:14px;background:var(--accent);border:1px solid #111;right:0;bottom:0;cursor:nwse-resize;touch-action:none}.crop-preview{min-height:180px;display:grid;place-items:center;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:repeating-conic-gradient(#292d36 0% 25%,#20232b 0% 50%) 0 0/20px 20px}.crop-preview canvas{max-height:240px;object-fit:contain;image-rendering:pixelated}.crop-buttons{display:grid;gap:8px}.crop-list .tile{cursor:default}.crop-list .tile img{image-rendering:pixelated}.crop-list .move button{white-space:normal}.crop-source{min-width:0}.crop-frame:focus-visible{outline:2px solid var(--accent)}
 </style>
 </head>
 <body><main>
 <header><div><h1>Image Grid Merger</h1><p>Połącz obrazy w jeden grid i zapisz jako PNG.</p></div><span class="tag">OFFLINE · 100% lokalnie</span></header>
-<div class="layout"><aside class="panel stack">
+<nav class="tabs" role="tablist" aria-label="Narzędzia obrazów"><button id="mergerTab" type="button" role="tab" aria-selected="true" aria-controls="mergerPanel">Image Grid Merger</button><button id="cropTab" type="button" role="tab" aria-selected="false" aria-controls="cropPanel" tabindex="-1">Image Extractor / Crop</button></nav>
+<div class="layout" id="mergerPanel" role="tabpanel" aria-labelledby="mergerTab"><aside class="panel stack">
 <div id="drop" class="drop" tabindex="0" role="button" aria-label="Dodaj obrazy"><div style="font-size:26px">＋</div><strong>Przeciągnij obrazy tutaj</strong><small>lub kliknij, aby wybrać pliki</small><input type="file" id="files" multiple accept="image/*" hidden></div>
 <div class="section"><h2>Układ grida</h2><div class="fields">
 <label class="wide">Merge option<select id="preset"><option value="1,2">2 × 1</option><option value="2,2">2 × 2</option><option value="3,3" selected>3 × 3</option><option value="4,4">4 × 4</option><option value="5,5">5 × 5</option><option value="3,4">4 × 3</option><option value="custom">Własny układ</option></select></label>
@@ -24,7 +27,22 @@
 </div></div>
 <div class="section stack"><button class="primary" id="download" disabled>↓ Pobierz PNG</button><div class="info" id="dimensions">300 × 300 px</div><div class="warn" id="warning" role="status" aria-live="polite"></div></div>
 </aside><section class="stack"><div class="panel"><div class="bar"><h2>Podgląd wyniku</h2><span class="info" id="stats">0 / 9 obrazów</span></div><div class="preview" id="preview"><canvas id="canvas" width="300" height="300" aria-label="Podgląd połączonych obrazów"></canvas></div><p class="hint" style="margin-top:10px">Szachownica oznacza przezroczystość. Nie zostanie zapisana do pliku.</p></div>
-<div class="panel"><div class="bar"><h2>Kolejność obrazów</h2><div class="actions"><button id="sort" disabled>Sortuj A–Z</button><button id="clear" disabled>Usuń wszystkie</button></div></div><p class="hint" style="margin-top:8px">Przeciągaj miniatury lub używaj strzałek. Grid wypełnia się od lewej do prawej, od góry do dołu. Brakujące celle pozostają puste.</p><div id="queue" class="queue"></div><p id="queueEmpty" class="empty" style="padding:28px 0">Nie dodano jeszcze obrazów.</p></div></section></div></main>
+<div class="panel"><div class="bar"><h2>Kolejność obrazów</h2><div class="actions"><button id="sort" disabled>Sortuj A–Z</button><button id="clear" disabled>Usuń wszystkie</button></div></div><p class="hint" style="margin-top:8px">Przeciągaj miniatury lub używaj strzałek. Grid wypełnia się od lewej do prawej, od góry do dołu. Brakujące celle pozostają puste.</p><div id="queue" class="queue"></div><p id="queueEmpty" class="empty" style="padding:28px 0">Nie dodano jeszcze obrazów.</p></div></section></div>
+<div class="layout hidden" id="cropPanel" role="tabpanel" aria-labelledby="cropTab">
+<aside class="panel stack">
+<div id="cropDrop" class="drop" role="button" tabindex="0" aria-label="Wczytaj obraz do wycinania"><strong>Wczytaj obraz / grid</strong><small>Upuść plik lub kliknij</small><input type="file" id="cropFile" accept="image/*" hidden></div>
+<p class="hint" id="cropSourceInfo">Nie wczytano obrazu.</p>
+<div class="section stack"><h2>Zaznaczenie</h2><label>Tryb<select id="cropMode"><option value="square">Square — kwadrat</option><option value="rect">Rectangle — prostokąt</option></select></label>
+<div class="fields"><label>X (px)<input id="cropX" type="number" min="0" value="0" disabled></label><label>Y (px)<input id="cropY" type="number" min="0" value="0" disabled></label><label>Szerokość (px)<input id="cropW" type="number" min="1" value="100" disabled></label><label>Wysokość (px)<input id="cropH" type="number" min="1" value="100" disabled></label></div>
+<label class="check"><input id="cropPixel" type="checkbox" checked> Podgląd pixel art</label>
+<p class="hint">Przeciągnij ramkę, aby ją przesunąć. Przeciągnij uchwyt w prawym dolnym rogu, aby zmienić rozmiar. Przeciągnij poza ramką, aby narysować nowe zaznaczenie. Strzałki przesuwają zaznaczenie o 1 px (Shift: 10 px).</p>
+</div><div class="section crop-buttons">
+<button id="cropSave" disabled>↓ Pobierz zaznaczenie PNG</button><button id="cropCollect" disabled>＋ Dodaj do wycinków</button><button id="cropSend" class="primary" disabled>＋ Dodaj zaznaczenie do grida</button><p class="hint" id="cropStatus" role="status" aria-live="polite"></p>
+</div></aside>
+<section class="stack crop-source"><div class="panel"><div class="bar"><h2>Obraz źródłowy</h2><span class="info" id="cropDimensions"></span></div><div class="preview"><p class="empty" id="cropEmpty">Wczytaj obraz, aby rozpocząć wycinanie.</p><div id="cropStage" class="crop-stage pixel hidden"><img id="cropImage" alt="Obraz źródłowy" draggable="false"><div id="cropFrame" class="crop-frame" tabindex="0" aria-label="Zaznaczenie fragmentu"><span id="cropHandle" class="crop-handle" title="Zmień rozmiar"></span></div></div></div></div>
+<div class="panel"><div class="bar"><h2>Podgląd wycinka</h2><span class="info" id="cropPreviewInfo"></span></div><div class="crop-preview"><canvas id="cropCanvas" class="hidden"></canvas><p class="empty" id="cropPreviewEmpty">Brak zaznaczenia.</p></div></div>
+<div class="panel"><div class="bar"><h2>Zebrane wycinki</h2><div class="actions"><button id="cropSendAll" disabled>Dodaj wszystkie do grida</button><button id="cropClear" disabled>Usuń wszystkie</button><button id="cropGoGrid">Przejdź do grida</button></div></div><p class="hint">Dodawaj wycinki z różnych obrazów. Zostaną przekazane w kolejności widocznej poniżej. Przełączanie zakładek nie usuwa kolejki.</p><div class="queue crop-list" id="cropList"></div></div></section>
+</div></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);const items=[];let serial=0,dragId=null,notice='',chain=Promise.resolve(),generation=0,pending=0;const canvas=$('canvas'),ctx=canvas.getContext('2d');
@@ -38,9 +56,110 @@ function render(){const cap=draw(),q=$('queue');q.replaceChildren();$('queueEmpt
 function load(file){return new Promise(resolve=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({id:++serial,img,url,name:file.name});img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};img.src=url;});}
 function add(files){const batch=Array.from(files).filter(f=>f.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|svg|avif|ico)$/i.test(f.name));if(!batch.length){notice='Nie znaleziono obsługiwanych obrazów.';render();return;}const gen=generation;pending++;notice='';render();chain=chain.then(async()=>{if(gen!==generation)return;let failed=0;for(const f of batch){if(gen!==generation)break;const item=await load(f);if(gen!==generation){if(item)URL.revokeObjectURL(item.url);break;}if(item)items.push(item);else failed++;}if(gen===generation){pending--;notice=failed?`Nie udało się otworzyć ${failed} plików.`:'';render();}}).catch(()=>{if(gen===generation){pending--;notice='Wystąpił błąd podczas wczytywania.';render();}});}
 $('drop').onclick=()=>$('files').click();$('files').onclick=e=>e.stopPropagation();$('drop').onkeydown=e=>{if(e.target===$('drop')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('files').click();}};$('files').onchange=e=>{add(e.target.files);e.target.value='';};
-window.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer.types).includes('Files')){e.preventDefault();$('drop').classList.add('over');}});window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over');});window.addEventListener('drop',e=>{if(e.dataTransfer.files.length){e.preventDefault();$('drop').classList.remove('over');add(e.dataTransfer.files);}});
+window.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer.types).includes('Files')){e.preventDefault();$(activeTab==='crop'?'cropDrop':'drop').classList.add('over');}});window.addEventListener('dragleave',e=>{if(!e.relatedTarget){$('drop').classList.remove('over');$('cropDrop').classList.remove('over');}});window.addEventListener('drop',e=>{if(e.dataTransfer.files.length){e.preventDefault();$('drop').classList.remove('over');$('cropDrop').classList.remove('over');if(activeTab==='crop')cropLoad(e.dataTransfer.files[0]);else add(e.dataTransfer.files);}});
 $('preset').onchange=()=>{if($('preset').value!=='custom'){const [r,c]=$('preset').value.split(',');$('rows').value=r;$('cols').value=c;render();}};
 for(const id of ['cols','rows','cw','ch','gap','pad','fit','auto','smooth','transparent','bg']){$(id).addEventListener('input',()=>{if(id==='cols'||id==='rows'){const value=`${n('rows')},${n('cols')}`;$('preset').value=Array.from($('preset').options).some(o=>o.value===value)?value:'custom';}render();});if(bounds[id])$(id).addEventListener('change',()=>{$(id).value=n(id);render();});}
 $('sort').onclick=()=>{items.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));render();};$('clear').onclick=()=>{generation++;pending=0;for(const item of items)URL.revokeObjectURL(item.url);items.length=0;notice='';render();};
 $('download').onclick=()=>{const c=config();canvas.toBlob(blob=>{if(!blob){notice='Nie udało się wygenerować PNG.';render();return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`grid-${c.cols}x${c.rows}-${canvas.width}x${canvas.height}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);},'image/png');};render();
+
+// Image Extractor — original-image pixel coordinates, shared merger queue.
+let activeTab='merger',cropSource=null,cropUrl=null,cropLoadId=0,cropSerial=0,cropDrag=null,cropBusy=false,cropLoading=false,cropRAF=0;
+let cropRect={x:0,y:0,w:100,h:100};const crops=[];
+const cropInputs={x:'cropX',y:'cropY',w:'cropW',h:'cropH'};
+const cropClamp=(v,min,max)=>Math.max(min,Math.min(max,Math.round(Number.isFinite(v)?v:min)));
+function showTab(tab){
+ activeTab=tab;const isCrop=tab==='crop';
+ for(const [id,on] of [['mergerTab',!isCrop],['cropTab',isCrop]]){$(id).setAttribute('aria-selected',String(on));$(id).tabIndex=on?0:-1;}
+ $('mergerPanel').classList.toggle('hidden',isCrop);$('cropPanel').classList.toggle('hidden',!isCrop);
+ if(isCrop)cropRender();else render();
+}
+$('mergerTab').onclick=()=>showTab('merger');$('cropTab').onclick=()=>showTab('crop');$('cropGoGrid').onclick=()=>{showTab('merger');$('mergerTab').focus();};
+for(const id of ['mergerTab','cropTab'])$(id).onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const tab=e.key==='Home'?'merger':e.key==='End'?'crop':activeTab==='crop'?'merger':'crop';showTab(tab);$(tab==='crop'?'cropTab':'mergerTab').focus();}};
+function normalizeCrop(r,axis='w'){
+ if(!cropSource)return r;
+ const W=cropSource.naturalWidth,H=cropSource.naturalHeight;
+ let w=cropClamp(r.w,1,W),h=cropClamp(r.h,1,H);
+ if($('cropMode').value==='square')w=h=cropClamp(axis==='h'?h:w,1,Math.min(W,H));
+ return {x:cropClamp(r.x,0,W-w),y:cropClamp(r.y,0,H-h),w,h};
+}
+function cropUpdateButtons(){
+ for(const id of ['cropSave','cropCollect','cropSend'])$(id).disabled=!cropSource||cropBusy||cropLoading;
+ $('cropSendAll').disabled=!crops.length;$('cropClear').disabled=!crops.length;
+}
+function cropRender(){
+ if(!cropSource)return;
+ const {x,y,w,h}=cropRect,W=cropSource.naturalWidth,H=cropSource.naturalHeight,frame=$('cropFrame');
+ Object.assign(frame.style,{left:100*x/W+'%',top:100*y/H+'%',width:100*w/W+'%',height:100*h/H+'%'});
+ for(const [key,id] of Object.entries(cropInputs)){$(id).value=cropRect[key];$(id).max=key==='x'?W-w:key==='y'?H-h:key==='w'?W:H;}
+ $('cropDimensions').textContent=W+' × '+H+' px';$('cropPreviewInfo').textContent=w+' × '+h+' px';
+ if(!cropRAF)cropRAF=requestAnimationFrame(()=>{cropRAF=0;if(!cropSource)return;const r=cropRect,preview=$('cropCanvas'),scale=Math.min(1,360/r.w,360/r.h);preview.width=Math.max(1,Math.round(r.w*scale));preview.height=Math.max(1,Math.round(r.h*scale));const c=preview.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(cropSource,r.x,r.y,r.w,r.h,0,0,preview.width,preview.height);});
+ cropUpdateButtons();
+}
+async function cropLoad(file){
+ if(!file)return;const token=++cropLoadId,url=URL.createObjectURL(file),img=new Image();cropLoading=true;$('cropStatus').textContent='Wczytywanie…';cropUpdateButtons();
+ try{
+  img.src=url;await img.decode();if(token!==cropLoadId){URL.revokeObjectURL(url);return;}
+  if(!img.naturalWidth||!img.naturalHeight)throw Error('Empty image');
+  if(cropUrl)URL.revokeObjectURL(cropUrl);cropUrl=url;cropSource=img;cropDrag=null;
+  $('cropImage').src=url;$('cropStage').classList.remove('hidden');$('cropEmpty').classList.add('hidden');$('cropCanvas').classList.remove('hidden');$('cropPreviewEmpty').classList.add('hidden');
+  $('cropSourceInfo').textContent=file.name;for(const id of Object.values(cropInputs))$(id).disabled=false;
+  cropRect=normalizeCrop({x:0,y:0,w:Math.min(100,img.naturalWidth),h:Math.min(100,img.naturalHeight)});
+  $('cropStatus').textContent='';cropRender();
+ }catch(e){URL.revokeObjectURL(url);if(token===cropLoadId)$('cropStatus').textContent='Nie udało się otworzyć obrazu.';}
+ finally{if(token===cropLoadId){cropLoading=false;cropUpdateButtons();}}
+}
+$('cropDrop').onclick=()=>$('cropFile').click();$('cropFile').onclick=e=>e.stopPropagation();$('cropDrop').onkeydown=e=>{if(e.target===$('cropDrop')&&['Enter',' '].includes(e.key)){e.preventDefault();$('cropFile').click();}};$('cropFile').onchange=e=>{cropLoad(e.target.files[0]);e.target.value='';};
+$('cropPixel').onchange=()=>$('cropStage').classList.toggle('pixel',$('cropPixel').checked);
+$('cropMode').onchange=()=>{cropRect=normalizeCrop(cropRect);cropRender();};
+for(const [key,id] of Object.entries(cropInputs))$(id).onchange=()=>{cropRect=normalizeCrop({...cropRect,[key]:Number($(id).value)},key);cropRender();};
+function cropPoint(e){
+ const b=$('cropImage').getBoundingClientRect();
+ return {x:(e.clientX-b.left)*cropSource.naturalWidth/b.width,y:(e.clientY-b.top)*cropSource.naturalHeight/b.height};
+}
+const cropStage=$('cropStage');
+cropStage.onpointerdown=e=>{
+ if(!cropSource||e.button!==0||cropLoading||cropDrag)return;e.preventDefault();
+ const p=cropPoint(e),type=e.target===$('cropHandle')?'resize':$('cropFrame').contains(e.target)?'move':'new';
+ cropDrag={id:e.pointerId,type,p,r:{...cropRect}};cropStage.setPointerCapture(e.pointerId);$('cropFrame').focus({preventScroll:true});
+ if(type==='new'){cropRect=normalizeCrop({x:p.x,y:p.y,w:1,h:1});cropRender();}
+};
+function cropMove(e){
+ if(!cropDrag||cropDrag.id!==e.pointerId||!cropSource)return;
+ const {p,r,type}=cropDrag,q=cropPoint(e),dx=q.x-p.x,dy=q.y-p.y,W=cropSource.naturalWidth,H=cropSource.naturalHeight,square=$('cropMode').value==='square';
+ if(type==='move')cropRect=normalizeCrop({...r,x:r.x+dx,y:r.y+dy});
+ else if(type==='resize'){
+  let w=cropClamp(r.w+dx,1,W-r.x),h=cropClamp(r.h+dy,1,H-r.y);
+  if(square)w=h=cropClamp(Math.abs(dx)>=Math.abs(dy)?r.w+dx:r.h+dy,1,Math.min(W-r.x,H-r.y));
+  cropRect={x:r.x,y:r.y,w,h};
+ }else{
+  const ax=cropClamp(p.x,0,W-1),ay=cropClamp(p.y,0,H-1),sx=dx<0?-1:1,sy=dy<0?-1:1;
+  let w=cropClamp(Math.abs(q.x-ax),1,sx<0?Math.max(1,ax):W-ax),h=cropClamp(Math.abs(q.y-ay),1,sy<0?Math.max(1,ay):H-ay);
+  if(square)w=h=cropClamp(Math.max(w,h),1,Math.min(sx<0?Math.max(1,ax):W-ax,sy<0?Math.max(1,ay):H-ay));
+  cropRect=normalizeCrop({x:sx<0?ax-w:ax,y:sy<0?ay-h:ay,w,h});
+ }
+ cropRender();
+}
+cropStage.onpointermove=cropMove;cropStage.onpointerup=e=>{if(cropDrag?.id===e.pointerId){cropMove(e);cropDrag=null;}};cropStage.onpointercancel=e=>{if(cropDrag?.id===e.pointerId)cropDrag=null;};cropStage.onlostpointercapture=e=>{if(cropDrag?.id===e.pointerId)cropDrag=null;};
+$('cropFrame').onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d||!cropSource)return;e.preventDefault();const step=e.shiftKey?10:1;cropRect=normalizeCrop({...cropRect,x:cropRect.x+d[0]*step,y:cropRect.y+d[1]*step});cropRender();};
+async function cropMakeFile(){
+ const {x,y,w,h}=cropRect,img=cropSource;
+ if(!img||w>16384||h>16384||w*h>32000000)throw Error('Wycinek przekracza limit 32 MP lub 16384 px na bok.');
+ const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');cx.drawImage(img,x,y,w,h,0,0,w,h);
+ const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Nie udało się wygenerować PNG.')),'image/png'));
+ return new File([blob],'crop-'+String(++cropSerial).padStart(3,'0')+'-'+x+'-'+y+'-'+w+'x'+h+'.png',{type:'image/png'});
+}
+function cropDownload(file){const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function cropRenderList(){
+ const q=$('cropList');q.replaceChildren();
+ crops.forEach((item,i)=>{const tile=document.createElement('div');tile.className='tile';const img=document.createElement('img');img.src=item.url;img.alt=item.file.name;const num=document.createElement('span');num.className='num';num.textContent=i+1;const name=document.createElement('span');name.className='name';name.textContent=item.file.name;name.title=item.file.name;const del=document.createElement('button');del.className='remove';del.textContent='×';del.setAttribute('aria-label','Usuń '+item.file.name);del.onclick=()=>{URL.revokeObjectURL(item.url);crops.splice(crops.indexOf(item),1);cropRenderList();};const actions=document.createElement('div');actions.className='move';for(const [label,fn] of [['PNG',()=>cropDownload(item.file)],['+ Grid',()=>{add([item.file]);$('cropStatus').textContent='Dodano wycinek do kolejki grida.';}]]){const b=document.createElement('button');b.textContent=label;b.onclick=fn;actions.append(b);}tile.append(img,num,del,name,actions);q.append(tile);});cropUpdateButtons();
+}
+async function cropAction(mode){
+ if(!cropSource||cropBusy||cropLoading)return;cropBusy=true;cropUpdateButtons();
+ try{const file=await cropMakeFile();if(mode==='download'){cropDownload(file);$('cropStatus').textContent='PNG gotowy do pobrania.';}else if(mode==='collect'){crops.push({file,url:URL.createObjectURL(file)});cropRenderList();$('cropStatus').textContent='Zapisano wycinek w kolekcji.';}else{add([file]);$('cropStatus').textContent='Dodano zaznaczenie do kolejki grida.';}}
+ catch(e){$('cropStatus').textContent=e.message||'Błąd wycinania.';}finally{cropBusy=false;cropUpdateButtons();}
+}
+$('cropSave').onclick=()=>cropAction('download');$('cropCollect').onclick=()=>cropAction('collect');$('cropSend').onclick=()=>cropAction('send');
+$('cropSendAll').onclick=()=>{if(crops.length){add(crops.map(v=>v.file));$('cropStatus').textContent='Dodano '+crops.length+' wycinków do kolejki grida.';}};
+$('cropClear').onclick=()=>{for(const item of crops)URL.revokeObjectURL(item.url);crops.length=0;cropRenderList();};
+cropUpdateButtons();
 </script></body></html>
