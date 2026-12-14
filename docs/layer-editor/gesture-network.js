@@ -73,7 +73,36 @@ function createGestureNetwork(){
  }
  function length(path){let n=0;for(let i=2;i<path.length;i+=2)n+=Math.hypot(path[i]-path[i-2],path[i+1]-path[i-1]);return n;}
  function normalizePath(path){const r=resample(fromFlat(path));if(!r)return null;const p=r.points.flatMap(q=>[q.x-r.points[0].x,q.y-r.points[0].y]),scale=clamp(length(p),.1,1.5)/length(p);return p.map(n=>n*scale);}
- function generate(neural,ctx,noise){return [0,0,...Array.from(forward(neural.generator,[...ctx,...noise]).output,v=>v*1.5)];}
+ function strokePath(path,targetLength){
+  // Dense network coordinates are samples of a trajectory, not independent
+  // brush destinations. Project them onto a low-frequency cubic B-spline.
+  const raw=fromFlat(path),controls=[],count=9,degree=3;
+  for(let k=0;k<count;k++){
+   const center=k*(raw.length-1)/(count-1),radius=Math.max(2,(raw.length-1)/(count-1)*.65);let x=0,y=0,total=0;
+   for(let j=0;j<raw.length;j++){const d=(j-center)/radius;if(Math.abs(d)>2)continue;const w=Math.exp(-d*d*2);x+=raw[j].x*w;y+=raw[j].y*w;total+=w;}
+   controls.push({x:x/total,y:y/total});
+  }
+  controls[0]={x:0,y:0};
+  controls[1]={x:Math.max(1e-6,Math.hypot(controls[1].x,controls[1].y)),y:0};
+  controls[count-1]={...raw.at(-1)};
+  const knots=Array.from({length:count+degree+1},(_,i)=>i<=degree?0:i>=count?1:(i-degree)/(count-degree));
+  const curve=[];
+  for(let i=0;i<256;i++){
+   const t=i/255;let span=degree;while(span<count-1&&t>=knots[span+1])span++;
+   const work=controls.slice(span-degree,span+1).map(p=>({...p}));
+   for(let r=1;r<=degree;r++)for(let j=degree;j>=r;j--){const a=knots[span-degree+j],b=knots[span+1+j-r],f=b===a?0:(t-a)/(b-a);work[j]={x:work[j-1].x*(1-f)+work[j].x*f,y:work[j-1].y*(1-f)+work[j].y*f};}
+   curve.push(work[degree]);
+  }
+  const sampled=resample(curve),desired=clamp(targetLength??sampled?.length??.5,.1,1.5),step=desired/(POINTS-1),out=[0,0];let heading=0;
+  for(let i=1;i<POINTS;i++){
+   if(sampled&&i>1){const a=sampled.points[i-1],b=sampled.points[i],target=Math.atan2(b.y-a.y,b.x-a.x);heading+=clamp(wrap(target-heading),-.5,.5);}
+   // Equal spatial steps and bounded tangent changes prevent rapid returns
+   // to the same tiny area. The first step follows the human stroke's tangent.
+   out.push(out.at(-2)+Math.cos(heading)*step,out.at(-1)+Math.sin(heading)*step);
+  }
+  return out;
+ }
+ function generate(neural,ctx,noise){return strokePath([0,0,...Array.from(forward(neural.generator,[...ctx,...noise]).output,v=>v*1.5)]);}
  function candidateSummary(path){const d=describe(fromFlat(path));return d?d.summary:new Array(8).fill(0);}
  function criticInput(ctx,path){return [...ctx,...path.slice(2).map(n=>n/1.5),...candidateSummary(path)];}
  function score(neural,ctx,path){return forward(neural.critic,criticInput(ctx,path),true).output[0];}
@@ -98,7 +127,7 @@ function createGestureNetwork(){
    out[key]={sizes:[...sizes],steps:v.steps,weights:read(v.weights),velocity:read(v.velocity)};
   }return out;
  }
- return {POINTS,CONTEXT,NOISE,GEN,CRITIC,PARAMETERS:parameterCount(GEN)+parameterCount(CRITIC),resample,describe,fromFlat,context,create,forward,step,length,normalizePath,generate,score,train,pack,validate};
+ return {POINTS,CONTEXT,NOISE,GEN,CRITIC,PARAMETERS:parameterCount(GEN)+parameterCount(CRITIC),resample,describe,fromFlat,context,create,forward,step,length,normalizePath,strokePath,generate,score,train,pack,validate};
 }
 globalThis.createGestureNetwork=createGestureNetwork;
 globalThis.GestureNetwork=createGestureNetwork();

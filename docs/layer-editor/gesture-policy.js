@@ -25,14 +25,16 @@
   const geoSearch={...search,rejected:(search.rejected||[]).map(p=>legacyPath(rotate(p,-rotation)))};if(search.anchor)geoSearch.anchor=legacyPath(rotate(search.anchor,-rotation));
   const base=StrokeModel.predict(model,source,geoSearch);if(!base)return null;
   const ctx=search.context||C.context(d,model.training.style,model.training.recent),neural=network(model);
-  const basePath=C.normalizePath(rotate(base.path,rotation)),candidates=[];
+  const basePath=C.strokePath(rotate(base.path,rotation),C.length(base.path)),candidates=[];
   for(let i=0;i<4;i++){
    const noise=Array.from({length:C.NOISE},()=>Math.random()*2-1),generated=C.generate(neural,ctx,noise);
-   const strength=Math.min(.85,.18+neural.batches*.035)+(search.attempt?Math.min(.12,search.attempt*.003):0);
+   // Critic-only negative batches must not amplify an untrained generator.
+   const strength=.08+Math.min(.52,neural.generator.steps/300*.52);
    let mixed=basePath.map((n,j)=>n*(1-strength)+generated[j]*strength);
    // Latent noise also perturbs a smooth curve while the network warms up.
    mixed=mixed.map((n,j)=>{if(j<2)return 0;const t=Math.floor(j/2)/63;return n+Math.sin(t*Math.PI)*(j%2?noise[0]:noise[1])*.025;});
-   const path=C.normalizePath(mixed);if(!path)continue;
+   const desiredLength=C.length(basePath)*(1-strength)+C.length(generated)*strength;
+   const path=C.strokePath(mixed,desiredLength);
    const repetition=(search.rejected||[]).some(p=>p.length===path.length&&p.reduce((s,n,j)=>s+(n-path[j])**2,0)/path.length<.00002);
    if(!repetition)candidates.push({path,noise,score:neural.critic.steps?C.score(neural,ctx,path):.5});
   }

@@ -49,3 +49,33 @@ const projected=C.fromFlat(curvedPrediction.legacy.path).map(q=>({x:end.x+(q.x*c
 const expected=C.resample(curvedPrediction.points,17).points;
 assert.ok(projected.every((q,i)=>Math.hypot(q.x-expected[i].x,q.y-expected[i].y)<1e-7));
 console.log('PASS curved feedback remains aligned between legacy and 64-point coordinate frames');
+// A proposal must remain a stroke even with untrained or previously noisy
+// generator weights: ordered spatial steps, a connected tangent and no jitter.
+function assertStroke(prediction,input){
+ const ps=prediction.points,segments=ps.slice(1).map((q,i)=>({x:q.x-ps[i].x,y:q.y-ps[i].y}));
+ const lengths=segments.map(q=>Math.hypot(q.x,q.y));
+ assert.ok(Math.max(...lengths)/Math.min(...lengths)<1.00001,'irregular scatter-like spatial steps');
+ const headings=segments.map(q=>Math.atan2(q.y,q.x));
+ const turns=headings.slice(1).map((h,i)=>Math.abs(Math.atan2(Math.sin(h-headings[i]),Math.cos(h-headings[i]))));
+ assert.ok(Math.max(...turns)<=.500001,'high-frequency zigzag survived stroke decoding');
+ const heading=C.describe(input).heading;
+ assert.ok(Math.abs(Math.atan2(Math.sin(headings[0]-heading),Math.cos(headings[0]-heading)))<1e-7,'continuation did not follow the source tangent');
+ assert.deepEqual(ps[0],input.at(-1));
+ const extent=Math.hypot(Math.max(...ps.map(q=>q.x))-Math.min(...ps.map(q=>q.x)),Math.max(...ps.map(q=>q.y))-Math.min(...ps.map(q=>q.y)));
+ assert.ok(extent/prediction.continuationLength>.1,'stroke collapsed into a particle-like clump');
+}
+const originalRandom=Math.random;
+function seeded(seed){let state=seed;return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};}
+try{
+ for(let seed=1;seed<=12;seed++)for(const steps of [0,1000]){
+  const m=P.ensure(StrokeModel.create('Coherent'));m.neural=C.create(seed);m.neural.generator.steps=steps;m.neural.batches=1000;
+  Math.random=seeded(seed);const candidate=P.predict(m,source,{attempt:50,rejected:[]});assertStroke(candidate,source);
+ }
+ const m=P.ensure(StrokeModel.create('Negative batches'));m.neural=C.create(71);
+ Math.random=seeded(12);const before=P.predict(m,source);
+ m.neural.batches=1000;Math.random=seeded(12);const after=P.predict(m,source);
+ assert.deepEqual(after.path,before.path,'critic-only batches increased the influence of untrained generator points');
+}finally{Math.random=originalRandom;}
+const loop=C.describe(figure8).normalized.flatMap(p=>[p.x,p.y]);
+assert.ok(C.describe(C.fromFlat(C.strokePath(loop,1))).intersections>=1,'coherent decoder erased the figure-eight crossing');
+console.log('PASS coherent brush trajectories across noisy weights, smooth source junctions, no critic-only amplification, and preserved loop crossing');
