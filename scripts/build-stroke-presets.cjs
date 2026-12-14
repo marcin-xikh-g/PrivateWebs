@@ -14,4 +14,7 @@ const models=[['Prosty',0],['Łuk',.75],['Gest',-.9]].map(([name,bend])=>{
 });
 fs.mkdirSync(path.join(target,'models'),{recursive:true});
 models.forEach((m,i)=>fs.writeFileSync(path.join(target,'models',`${['straight','arc','gesture'][i]}.json`),JSON.stringify(m,null,2)+'\n'));
+// Meander is a user-trained source model. Rebuild only its offline bundle;
+// keep the portable JSON and all its learned examples and feedback intact.
+models.push(StrokeModel.validate(JSON.parse(fs.readFileSync(path.join(target,'models/meander.json'),'utf8'))));
 fs.writeFileSync(path.join(target,'stroke-models.js'),'// Bundled trained whole-stroke examples; rebuild with scripts/build-stroke-presets.cjs.\nglobalThis.STROKE_PRESETS = '+JSON.stringify(models,null,2)+';\n');

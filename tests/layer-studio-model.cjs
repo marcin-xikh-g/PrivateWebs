@@ -2,7 +2,10 @@
 require('../docs/layer-editor/stroke-model.js');
 require('../docs/layer-editor/stroke-models.js');
 const fs=require('node:fs');
-for(const name of ['straight','arc','gesture'])assert.deepEqual(StrokeModel.validate(JSON.parse(fs.readFileSync(`docs/layer-editor/models/${name}.json`))),STROKE_PRESETS[['straight','arc','gesture'].indexOf(name)]);
+for(const [index,name] of ['straight','arc','gesture','meander'].entries())assert.deepEqual(StrokeModel.validate(JSON.parse(fs.readFileSync(`docs/layer-editor/models/${name}.json`))),STROKE_PRESETS[index]);
+const meander=STROKE_PRESETS.find(m=>m.name==='Meander');
+assert.equal(meander.examples.length,256);assert.equal(meander.accepted,14);assert.equal(meander.rejected,414);
+assert.ok(meander.examples.some(e=>e.score>0)&&meander.examples.some(e=>e.score<0));
 const points=Array.from({length:41},(_,i)=>({x:i*3,y:i*i*.05}));
 const model=StrokeModel.create('Test');
 assert.equal(StrokeModel.predict(model,[{x:0,y:0}]),null);

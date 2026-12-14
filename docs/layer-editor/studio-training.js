@@ -1,12 +1,28 @@
 ﻿'use strict';
 const MODEL_KEY='PrivateWebs.LayerStudio.strokeModels.v1';
-let studioModels=STROKE_PRESETS.map(StrokeModel.validate), modelIndex=0, pendingTraining=null, trainingGesture=null;
+const BASE_MODEL_NAME='Meander',BASE_MODEL_REVISION='meander-v1';
+let installedPresets=[BASE_MODEL_REVISION];
+let studioModels=STROKE_PRESETS.map(StrokeModel.validate), modelIndex=Math.max(0,STROKE_PRESETS.findIndex(m=>m.name===BASE_MODEL_NAME)), pendingTraining=null, trainingGesture=null;
 let trainingDrawing=document.createElement('canvas');trainingDrawing.width=800;trainingDrawing.height=360;
 const trainCanvas=$('trainCanvas'),trainCtx=trainCanvas.getContext('2d'),trainingCtx=trainingDrawing.getContext('2d');
 let storageNotice='';
-try{const saved=JSON.parse(localStorage.getItem(MODEL_KEY));if(saved){if(!Array.isArray(saved.models)||saved.models.length<1||saved.models.length>32)throw Error();studioModels=saved.models.map(StrokeModel.validate);modelIndex=Math.max(0,Math.min(studioModels.length-1,Number.isInteger(saved.active)?saved.active:0));}}catch{storageNotice='Nie udało się odczytać modeli. Dostępne są modele startowe.';}
+try{
+ const saved=JSON.parse(localStorage.getItem(MODEL_KEY));
+ if(saved){
+  if(!Array.isArray(saved.models)||saved.models.length<1||saved.models.length>32)throw Error();
+  const restored=saved.models.map(StrokeModel.validate);
+  studioModels=restored;modelIndex=Math.max(0,Math.min(studioModels.length-1,Number.isInteger(saved.active)?saved.active:0));
+  installedPresets=Array.isArray(saved.installedPresets)?saved.installedPresets.filter(id=>typeof id==='string'):[];
+  if(!installedPresets.includes(BASE_MODEL_REVISION)){
+   const base=STROKE_PRESETS.find(m=>m.name===BASE_MODEL_NAME);
+   const present=studioModels.some(m=>JSON.stringify(m)===JSON.stringify(base));
+   if(present||studioModels.length<32){if(!present)studioModels.push(StrokeModel.validate(base));installedPresets.push(BASE_MODEL_REVISION);}
+   else storageNotice='Biblioteka ma 32 modele. Model Meander można pobrać z repozytorium.';
+  }
+ }
+}catch{storageNotice='Nie udało się odczytać modeli. Dostępne są modele startowe.';}
 function currentModel(){return studioModels[modelIndex];}
-function saveModels(){try{localStorage.setItem(MODEL_KEY,JSON.stringify({models:studioModels,active:modelIndex}));storageNotice='';}catch{storageNotice='Brak miejsca na zapis lokalny. Pobierz model jako JSON.';}}
+function saveModels(){try{localStorage.setItem(MODEL_KEY,JSON.stringify({models:studioModels,active:modelIndex,installedPresets}));storageNotice='';}catch{storageNotice='Brak miejsca na zapis lokalny. Pobierz model jako JSON.';}}
 function modelUI(){
  for(const id of ['trainModel','assistModel']){const el=$(id);el.replaceChildren();studioModels.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.name;el.append(o);});el.value=modelIndex;}
  $('modelName').value=currentModel().name;trainingStatus();

@@ -10,6 +10,8 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:1440,height:1000});
   await page.setRequestInterception(true);page.on('request',req=>{if(/^https?:/.test(req.url())){network.push(req.url());req.abort();}else req.continue();});
   await page.goto(pathToFileURL(path.resolve('docs/layer-editor/index.html')).href);
+  const baseCount=await page.evaluate(()=>STROKE_PRESETS.length);
+  assert.equal(await page.evaluate(()=>currentModel().name),'Meander');
   assert.equal(await page.$eval('#train',el=>el.nextElementSibling.id),'export');
   assert.equal(await page.$eval('#fullscreenTips',el=>el.hidden),true);
   await page.click('#train');assert.equal(await page.$eval('#trainDialog',el=>el.open),true);
@@ -53,10 +55,10 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   assert.equal(exported.accepted,3);assert.equal(exported.rejected,20);assert.equal(exported.version,2);
   assert.ok(exported.examples.every(e=>Number.isFinite(e.length)&&e.length>=8),'export lost gesture lengths');
   const upload=await page.$('#modelFile');await upload.uploadFile(path.resolve('docs/layer-editor/models/arc.json'));
-  await page.waitForFunction(()=>currentModel().name==='Łuk');assert.equal(await page.evaluate(()=>studioModels.length),5);
+  await page.waitForFunction(()=>currentModel().name==='Łuk');assert.equal(await page.evaluate(()=>studioModels.length),baseCount+2);
   // Invalid model must not replace the active model or damage the library.
   await page.evaluate(async()=>{const f=new File(['{"format":"bad"}'],'bad.json',{type:'application/json'}),dt=new DataTransfer();dt.items.add(f);$('modelFile').files=dt.files;await $('modelFile').onchange({target:$('modelFile')});});
-  assert.equal(await page.evaluate(()=>studioModels.length),5);
+  assert.equal(await page.evaluate(()=>studioModels.length),baseCount+2);
   assert.ok(await page.$eval('#trainStatus',e=>e.textContent.includes('Błąd importu')));
   if(process.env.TEST_SCREENSHOT)await page.screenshot({path:process.env.TEST_SCREENSHOT});
   await page.click('#closeTrain');
@@ -73,18 +75,18 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   await page.click('#fullscreenTips');await page.hover('#train');assert.equal(await page.$eval('#studioTooltip',e=>e.hidden),true);
   await page.click('#fullscreenTips');await page.focus('#train');assert.equal(await page.$eval('#studioTooltip',e=>e.hidden),false);
   await page.click('#fullscreen');await page.waitForFunction(()=>!document.fullscreenElement);assert.equal(await page.$eval('#fullscreenTips',e=>e.hidden),true);
-  await page.reload();assert.equal(await page.evaluate(()=>studioModels.length),5);
-  assert.equal(await page.evaluate(()=>studioModels[3].rejected),20);assert.equal(await page.evaluate(()=>studioModels[3].accepted),3);
+  await page.reload();assert.equal(await page.evaluate(()=>studioModels.length),baseCount+2);
+  assert.equal(await page.evaluate(i=>studioModels[i].rejected,baseCount),20);assert.equal(await page.evaluate(i=>studioModels[i].accepted,baseCount),3);
   // A fully trained v2 model can exceed the old 256 KB import limit. Its own
   // pretty-printed export must remain importable after hundreds of retries.
   await page.evaluate(async()=>{
-   const large=structuredClone(studioModels[3]),examples=large.examples;large.name='Full training';
+   const large=structuredClone(studioModels[STROKE_PRESETS.length]),examples=large.examples;large.name='Full training';
    large.examples=Array.from({length:256},(_,i)=>structuredClone(examples[i%examples.length]));
    const text=JSON.stringify(large,null,2);if(text.length<=256*1024)throw Error('Fixture did not exceed old import limit');
    const dt=new DataTransfer();dt.items.add(new File([text],'full-model.json',{type:'application/json'}));
    $('modelFile').files=dt.files;await $('modelFile').onchange({target:$('modelFile')});
   });
-  assert.equal(await page.evaluate(()=>studioModels.length),6);assert.equal(await page.evaluate(()=>currentModel().examples.length),256);
+  assert.equal(await page.evaluate(()=>studioModels.length),baseCount+3);assert.equal(await page.evaluate(()=>currentModel().examples.length),256);
   await page.click('#train');
   const priorInk=await page.evaluate(()=>trainingDrawing.toDataURL());
   const priorVotes=await page.evaluate(()=>({accepted:currentModel().accepted,rejected:currentModel().rejected}));
@@ -127,6 +129,22 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   await page.setViewport({width:390,height:844});await page.click('#train');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.ok(await page.$eval('#trainCanvas',el=>el.getBoundingClientRect().width<390));
+  await page.click('#closeTrain');
+  // An existing library must receive the new preset once, retaining its models,
+  // current selection and user edits to the newly installed preset.
+  // pagehide normally saves the current library; seed the legacy state after it.
+  await page.evaluate(()=>{window.addEventListener('pagehide',()=>{const own=StrokeModel.create('Mój zapisany model');own.accepted=9;localStorage.setItem(MODEL_KEY,JSON.stringify({models:[...STROKE_PRESETS.slice(0,3),own],active:3}));},{once:true});});
+  await page.reload();
+  assert.equal(await page.evaluate(()=>studioModels.length),5);
+  assert.equal(await page.evaluate(()=>currentModel().name),'Mój zapisany model');
+  assert.equal(await page.evaluate(()=>currentModel().accepted),9);
+  assert.equal(await page.evaluate(()=>studioModels.filter(m=>m.name==='Meander').length),1);
+  assert.equal(await page.evaluate(()=>studioModels.find(m=>m.name==='Meander').examples.length),256);
+  await page.evaluate(()=>{studioModels.find(m=>m.name==='Meander').name='Mój Meander';saveModels();});
+  await page.reload();
+  assert.equal(await page.evaluate(()=>studioModels.length),5);
+  assert.ok(await page.evaluate(()=>studioModels.some(m=>m.name==='Mój Meander')));
+  assert.equal(await page.evaluate(()=>studioModels.filter(m=>m.name==='Meander').length),0);
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   console.log('PASS training +/−, strong cancellation by key/button/live pointer, JSON import/export and validation, persistence, assisted brush undo/redo and selection, fullscreen tooltip toggle, mobile, offline');
  }finally{await browser.close();console.log('Closed owned test browser and automation session. PID:',pid);}
