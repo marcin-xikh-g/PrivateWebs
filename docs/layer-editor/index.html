@@ -12,7 +12,7 @@
 
 /* Full canvas workspace with independent floating tool windows. */
 body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}.top{position:relative;z-index:20;gap:6px;padding:8px 12px}.top .brand{width:auto}.header-info{display:flex;align-items:center;gap:10px;width:100%;font-size:11px;color:var(--muted);min-height:24px}.header-info #message{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.header-info #engineStatus{white-space:nowrap;max-width:70%;overflow:hidden;text-overflow:ellipsis}.header-info #docInfo,.header-info #cursorPos{white-space:nowrap}
-.workspace{display:block;position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate}.viewport{position:absolute;inset:0;padding:40px;display:grid;align-items:safe center;justify-items:safe center;grid-template-columns:minmax(min-content,1fr);grid-template-rows:minmax(min-content,1fr);background:#111318}.float-host{position:absolute;inset:0;pointer-events:none;overflow:hidden}.float-panel{position:absolute;top:0;left:0;width:min(var(--panel-width),calc(100% - 12px));max-width:calc(100% - 12px);max-height:calc(100% - 8px);display:flex;flex-direction:column;pointer-events:auto;background:#20232af5;border:1px solid #444b57;border-radius:8px;box-shadow:0 6px 22px #0007;overflow:hidden;contain:layout style}.float-panel[hidden],.workspace-hint[hidden]{display:none!important}.float-panel.collapsed .panel-body{display:none}
+.workspace{display:block;position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate}.viewport{position:absolute;inset:0;touch-action:none;padding:40px;display:grid;align-items:safe center;justify-items:safe center;grid-template-columns:minmax(min-content,1fr);grid-template-rows:minmax(min-content,1fr);background:#111318}.float-host{position:absolute;inset:0;pointer-events:none;overflow:hidden}.float-panel{position:absolute;top:0;left:0;width:min(var(--panel-width),calc(100% - 12px));max-width:calc(100% - 12px);max-height:calc(100% - 8px);display:flex;flex-direction:column;pointer-events:auto;background:#20232af5;border:1px solid #444b57;border-radius:8px;box-shadow:0 6px 22px #0007;overflow:hidden;contain:layout style}.float-panel[hidden],.workspace-hint[hidden]{display:none!important}.float-panel.collapsed .panel-body{display:none}
 .panel-bar{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 8px;min-height:32px;background:#2c313b;border-bottom:1px solid #414754;cursor:grab;touch-action:none;user-select:none;flex:none}.panel-bar:active{cursor:grabbing}.panel-bar strong{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.panel-bar .grip{color:#8f98a8;font-size:16px}.panel-bar button{height:23px;width:25px;padding:0;line-height:20px;flex:none}.collapsed .panel-bar{border:0}.panel-body{padding:10px;overflow:auto;min-height:0;overscroll-behavior:contain}.panel-body .section{border:0;margin:0;padding:0}.panel-body .heading{display:none}.panel-body .tools{grid-template-columns:1fr;gap:4px}.panel-body .tools button{padding:5px 7px;justify-content:flex-start}.panel-body .tooltext,.panel-body .tools kbd{display:inline}.panel-body .layers{max-height:min(28vh,240px)}.panel-body .field{margin:8px 0}.float-panel[data-panel="brush"] .panel-body{display:grid;gap:8px}.float-panel[data-panel="brush"] label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px}.float-panel[data-panel="brush"] input[type=range]{width:90px;flex:1;min-width:40px}.float-panel[data-panel="brush"] input[type=number]{width:59px}.float-panel[data-panel="view"] .panel-body{display:flex;align-items:center;flex-wrap:wrap;gap:5px}.float-panel[data-panel="view"] .muted{margin-top:5px}.float-panel[data-panel="layers"] .panel-body .inline input[type=number]{width:65px}
 .panel-menu{position:relative}.panel-menu summary{cursor:pointer;list-style:none;padding:7px 9px;border:1px solid var(--line);border-radius:5px;background:var(--raised);user-select:none}.panel-menu summary::-webkit-details-marker{display:none}.menu-body{position:absolute;top:calc(100% + 6px);right:0;z-index:100;min-width:205px;max-height:70vh;overflow:auto;background:#242830;border:1px solid #454c58;border-radius:8px;box-shadow:0 8px 25px #0009;padding:12px;display:grid;gap:7px}.menu-body label{display:flex;gap:8px;align-items:center;cursor:pointer}.menu-body input{accent-color:var(--accent)}.workspace-hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);pointer-events:none;padding:5px 10px;background:#282c34c9;border-radius:5px;color:#c1c8d4}.viewport.panning,.viewport.panning canvas{cursor:grabbing!important}.viewport.pan-ready,.viewport.pan-ready canvas{cursor:grab!important}
 @media(max-width:850px){.header-info{gap:5px}.header-info #cursorPos{display:none}.viewport{padding:16px}.top .brand{width:auto}}@media(max-width:600px){.header-info #docInfo{display:none}.top{padding:5px;gap:4px}.top button,.panel-menu summary{padding:5px 6px}.top .brand{font-size:14px}.menu-body{left:0;right:auto}.panel-body{padding:8px}}
@@ -32,7 +32,7 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <input class="hidden" id="images" type="file" accept="image/*" multiple><input class="hidden" id="projectFile" type="file" accept=".json,application/json">
 <div class="header-info"><span id="message" role="status">Gotowe. Dodaj obrazy lub zacznij rysować.</span><span id="cursorPos">X: — Y: —</span><span id="engineStatus" role="status" style="padding:3px 8px;border:1px solid #478761;border-radius:4px;color:#9ae6b0">Canvas 2D · Dirty Rect</span><span id="docInfo"></span></div>
 </header>
-<main class="workspace" id="workspace"><div id="viewport" class="viewport"><div class="sheet" id="sheet"><canvas id="canvas" tabindex="0" aria-label="Płótno edytora"></canvas><canvas id="overlay"></canvas></div></div>
+<main class="workspace" id="workspace"><div id="viewport" class="viewport"><div class="sheet" id="sheet"><canvas id="canvas" tabindex="0" aria-label="Płótno edytora. Jeden palec rysuje, dwa palce przesuwają widok."></canvas><canvas id="overlay"></canvas></div></div>
 <div id="floatHost" class="float-host"><section class="float-panel" data-panel="tools" style="--panel-width:176px" aria-label="Narzędzia"><div class="panel-bar" data-drag-handle><span class="grip" aria-hidden="true">⠿</span><strong>Narzędzia</strong><button type="button" class="collapse-panel" title="Zwiń / rozwiń" aria-expanded="true" aria-controls="panel-body-tools">−</button><button type="button" class="hide-panel" title="Ukryj panel">×</button></div><div class="panel-body" id="panel-body-tools"><div class="section"><h2 class="heading">Narzędzia</h2><div class="tools" id="tools">
 <button data-tool="brush" title="Pędzel (B)"><span class="symbol">✎</span><span class="tooltext">Pędzel</span><kbd>B</kbd></button>
 <button data-tool="eraser" title="Gumka (E)"><span class="symbol">◇</span><span class="tooltext">Gumka</span><kbd>E</kbd></button>
@@ -84,7 +84,7 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 </div>
 </div></section>
 <section class="float-panel" data-panel="view" style="--panel-width:218px" aria-label="Widok"><div class="panel-bar" data-drag-handle><span class="grip" aria-hidden="true">⠿</span><strong>Widok</strong><button type="button" class="collapse-panel" title="Zwiń / rozwiń" aria-expanded="true" aria-controls="panel-body-view">−</button><button type="button" class="hide-panel" title="Ukryj panel">×</button></div><div class="panel-body" id="panel-body-view"><button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button><button id="fit">Dopasuj</button><button id="actual">1:1</button>
-<div class="muted">Spacja + przeciągnij lub środkowy przycisk myszy: przesuwanie widoku. Ctrl + rolka: zoom.</div></div></section></div><div id="workspaceHint" class="workspace-hint" hidden>Tab — przywróć panele</div></main>
+<div class="muted">Dwa palce, Spacja + przeciągnij lub środkowy przycisk myszy: przesuwanie widoku. Ctrl + rolka: zoom.</div></div></section></div><div id="workspaceHint" class="workspace-hint" hidden>Tab — przywróć panele</div></main>
 </div>
 <dialog id="newDialog"><form id="newForm"><h2>Nowy dokument</h2><label>Szerokość <input id="newW" type="number" min="1" max="4096" value="1024" required> px</label><label>Wysokość <input id="newH" type="number" min="1" max="4096" value="768" required> px</label><p class="muted">Nowy dokument zastąpi bieżący. Zapisz projekt, jeśli chcesz go zachować.</p><div class="inline"><button type="button" id="cancelNew">Anuluj</button><button class="primary">Utwórz</button></div></form></dialog>
 <dialog id="trainDialog" aria-labelledby="trainTitle">
@@ -309,8 +309,57 @@ $('viewport').addEventListener('scroll',queuePrefs,{passive:true});window.addEve
 function isTyping(e){return /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable;}
 document.addEventListener('keydown',e=>{if(isTyping(e)||$('newDialog').open||$('trainDialog').open)return;if(e.key==='Tab'&&(e.target===document.body||e.target===$('canvas')||e.target===$('viewport'))){e.preventDefault();toggleAllPanels();}if(e.code==='Space'&&!e.target.closest('button,summary,[role="button"]')){e.preventDefault();spacePan=true;$('viewport').classList.add('pan-ready');}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'){spacePan=false;$('viewport').classList.remove('pan-ready');}});
-window.addEventListener('blur',()=>{spacePan=false;viewDrag=null;$('viewport').classList.remove('pan-ready','panning');});
-$('viewport').addEventListener('pointerdown',e=>{if(gesture||viewDrag||!(e.button===1||(e.button===0&&spacePan)))return;const v=$('viewport');viewDrag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:v.scrollLeft,sy:v.scrollTop};e.preventDefault();e.stopImmediatePropagation();v.setPointerCapture(e.pointerId);v.classList.add('panning');},{capture:true});
+// Two-finger navigation owns its touch pointers until every finger is lifted.
+// Keep a transaction from the first touch so a second finger can also roll back
+// immediate tools (fill/picker), not only an unfinished brush stroke.
+const viewportTouches=new Map();let touchViewportPan=false,touchPanAnchor=null,touchEditBefore=null;
+function touchCenter(){const p=Array.from(viewportTouches.values()).slice(0,2);return {x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};}
+function rebaseTouchPan(){if(viewportTouches.size<2){touchPanAnchor=null;return;}const p=touchCenter();touchPanAnchor={...p,sx:viewport.scrollLeft,sy:viewport.scrollTop};}
+function cancelTouchEdit(){
+ if(!touchEditBefore)return;
+ if(gesture&&viewportTouches.has(gesture.pointerId))gesture=null;
+ history=touchEditBefore.history;future=touchEditBefore.future;
+ $('color').value=touchEditBefore.color;restore(touchEditBefore.document);touchEditBefore=null;
+}
+viewport.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return;
+ // Do not turn palm contact during an active pen/mouse stroke into navigation.
+ if(!viewportTouches.size&&(gesture||viewDrag))return;
+ if(!viewportTouches.size&&!busy)touchEditBefore={document:snapshot(),history:history.slice(),future:future.slice(),color:$('color').value};
+ viewportTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(viewportTouches.size>=2){
+  cancelTouchEdit();touchViewportPan=true;viewport.classList.add('panning');
+  for(const id of viewportTouches.keys())viewport.setPointerCapture(id);
+  rebaseTouchPan();
+ }
+ if(touchViewportPan){e.preventDefault();e.stopImmediatePropagation();}
+ else if(e.target!==view){viewport.setPointerCapture(e.pointerId);e.preventDefault();}
+},{capture:true});
+viewport.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='touch'||!viewportTouches.has(e.pointerId))return;
+ viewportTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(!touchViewportPan)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(touchPanAnchor&&viewportTouches.size>=2){const p=touchCenter();viewport.scrollLeft=touchPanAnchor.sx+touchPanAnchor.x-p.x;viewport.scrollTop=touchPanAnchor.sy+touchPanAnchor.y-p.y;}
+},{capture:true});
+function finishViewportTouch(e){
+ if(e.pointerType!=='touch'||!viewportTouches.has(e.pointerId))return;
+ // Moving capture from the drawing canvas to its viewport is intentional.
+ if(e.type==='lostpointercapture'&&(e.target!==viewport||viewport.hasPointerCapture(e.pointerId)))return;
+ if(!touchViewportPan&&e.type!=='pointerup')cancelTouchEdit();
+ viewportTouches.delete(e.pointerId);
+ if(touchViewportPan){e.preventDefault();e.stopImmediatePropagation();rebaseTouchPan();}
+ if(!viewportTouches.size){touchViewportPan=false;touchPanAnchor=null;touchEditBefore=null;viewport.classList.remove('panning');savePrefs();}
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(type,finishViewportTouch,{capture:true});
+function resetViewportTouches(){
+ cancelTouchEdit();const ids=Array.from(viewportTouches.keys());viewportTouches.clear();touchViewportPan=false;touchPanAnchor=null;
+ for(const id of ids)if(viewport.hasPointerCapture(id))viewport.releasePointerCapture(id);
+ viewport.classList.remove('panning');
+}
+window.addEventListener('blur',()=>{spacePan=false;viewDrag=null;resetViewportTouches();viewport.classList.remove('pan-ready','panning');});
+window.addEventListener('pagehide',resetViewportTouches);
+$('viewport').addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||gesture||viewDrag||!(e.button===1||(e.button===0&&spacePan)))return;const v=$('viewport');viewDrag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:v.scrollLeft,sy:v.scrollTop};e.preventDefault();e.stopImmediatePropagation();v.setPointerCapture(e.pointerId);v.classList.add('panning');},{capture:true});
 $('viewport').addEventListener('pointermove',e=>{if(viewDrag?.id!==e.pointerId)return;const v=$('viewport');v.scrollLeft=viewDrag.sx+viewDrag.x-e.clientX;v.scrollTop=viewDrag.sy+viewDrag.y-e.clientY;e.preventDefault();});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('viewport').addEventListener(event,e=>{if(viewDrag?.id===e.pointerId){viewDrag=null;$('viewport').classList.remove('panning');savePrefs();}});
 $('viewport').addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
