@@ -1,10 +1,10 @@
-﻿/* Small local, example-based policy. No network, runtime dependencies or opaque weights. */
+﻿/* Local example-based policy: whole-stroke shapes and editable continuation paths. */
 (function(root){
 'use strict';
-const FORMAT='LayerStudioStrokeModel', LIMIT=256;
+const FORMAT='LayerStudioStrokeModel', LIMIT=256, COUNT=17;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-function resample(points,count=17){
+function resample(points,count=COUNT){
   const clean=points.filter((p,i)=>!i||Math.hypot(p.x-points[i-1].x,p.y-points[i-1].y)>.01);
   if(clean.length<2)return null;
   const lengths=[0];for(let i=1;i<clean.length;i++)lengths.push(lengths[i-1]+Math.hypot(clean[i].x-clean[i-1].x,clean[i].y-clean[i-1].y));
@@ -13,43 +13,114 @@ function resample(points,count=17){
   for(let i=0;i<count;i++){const d=length*i/(count-1);while(j<clean.length-1&&lengths[j]<d)j++;const t=(d-lengths[j-1])/(lengths[j]-lengths[j-1]);out.push({x:clean[j-1].x+(clean[j].x-clean[j-1].x)*t,y:clean[j-1].y+(clean[j].y-clean[j-1].y)*t});}
   return {points:out,length};
 }
+function localPath(points,origin,heading,length){
+  const c=Math.cos(heading),s=Math.sin(heading);
+  return points.flatMap(p=>{const x=(p.x-origin.x)/length,y=(p.y-origin.y)/length;return [x*c+y*s,-x*s+y*c];});
+}
 function describe(points){
   const r=resample(points);if(!r)return null;
   const headings=r.points.slice(1).map((p,i)=>Math.atan2(p.y-r.points[i].y,p.x-r.points[i].x));
   let turn=0;for(let i=1;i<headings.length;i++)turn+=angle(headings[i-1],headings[i]);
   const chord=Math.hypot(r.points.at(-1).x-r.points[0].x,r.points.at(-1).y-r.points[0].y);
-  return {...r,heading:headings.at(-1),feature:[clamp(turn,-Math.PI,Math.PI),clamp(chord/r.length,0,1)]};
+  // Retain every resampled point in drawing order, normalized for translation,
+  // rotation and scale. The terminal heading is only the coordinate frame.
+  return {...r,headings,heading:headings.at(-1),shape:localPath(r.points,r.points[0],headings.at(-1),r.length),feature:[clamp(turn,-Math.PI,Math.PI),clamp(chord/r.length,0,1)]};
 }
-function create(name){return {format:FORMAT,version:1,name:String(name).slice(0,60)||'Mój model',accepted:0,rejected:0,examples:[]};}
+function create(name){return {format:FORMAT,version:2,name:String(name).trim().slice(0,60)||'Mój model',accepted:0,rejected:0,examples:[]};}
 function validate(v){
   const number=(n,a,b)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
-  if(!v||v.format!==FORMAT||v.version!==1||typeof v.name!=='string'||!v.name.trim()||v.name.length>60||!Array.isArray(v.examples)||v.examples.length>LIMIT||![v.accepted,v.rejected].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9))throw Error('Nieprawidłowy format modelu.');
+  const vector=(a,bound)=>Array.isArray(a)&&a.length===COUNT*2&&a.every(n=>number(n,-bound,bound));
+  if(!v||v.format!==FORMAT||![1,2].includes(v.version)||typeof v.name!=='string'||!v.name.trim()||v.name.length>60||!Array.isArray(v.examples)||v.examples.length>LIMIT||![v.accepted,v.rejected].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9))throw Error('Nieprawidłowy format modelu.');
   const out=create(v.name);out.accepted=v.accepted;out.rejected=v.rejected;
-  for(const e of v.examples){if(!e||!Array.isArray(e.feature)||e.feature.length!==2||!number(e.feature[0],-Math.PI,Math.PI)||!number(e.feature[1],0,1)||!number(e.turn,-Math.PI,Math.PI)||!number(e.ratio,.1,1.5)||!number(e.score,-20,20))throw Error('Nieprawidłowe parametry modelu.');out.examples.push({feature:[...e.feature],turn:e.turn,ratio:e.ratio,score:e.score});}
+  for(const e of v.examples){
+    if(!e||!Array.isArray(e.feature)||e.feature.length!==2||!number(e.feature[0],-Math.PI,Math.PI)||!number(e.feature[1],0,1)||!number(e.turn,-Math.PI,Math.PI)||!number(e.ratio,.1,1.5)||!number(e.score,-20,20))throw Error('Nieprawidłowe parametry modelu.');
+    const item={feature:[...e.feature],turn:e.turn,ratio:e.ratio,score:e.score};
+    if(v.version===2){
+      if(e.shape!==undefined){if(!vector(e.shape,1.001))throw Error('Nieprawidłowy kształt śladu.');item.shape=[...e.shape];}
+      if(e.path!==undefined){if(!vector(e.path,1.501)||Math.hypot(e.path[0],e.path[1])>1e-6)throw Error('Nieprawidłowa kontynuacja.');
+        let length=0;for(let i=2;i<e.path.length;i+=2)length+=Math.hypot(e.path[i]-e.path[i-2],e.path[i+1]-e.path[i-1]);
+        if(length<.01||length>1.501)throw Error('Nieprawidłowa długość kontynuacji.');item.path=[...e.path];}
+    }
+    out.examples.push(item);
+  }
   return out;
 }
 function append(model,e){if(model.examples.length>=LIMIT)model.examples.shift();model.examples.push(e);}
-// Supervised examples come from a human stroke: its first half is the context,
-// the second half supplies the target continuation, independent of model output.
+// Learn the actual target path, including the order of bends, from a human stroke.
 function observe(model,points){
   const r=resample(points,33);if(!r||r.length<16)return;
   const a=describe(r.points.slice(0,17)),b=describe(r.points.slice(16));if(!a||!b)return;
-  append(model,{feature:a.feature,turn:clamp(angle(a.heading,b.heading),-Math.PI,Math.PI),ratio:.5,score:1});
+  let path=localPath(b.points,a.points.at(-1),a.heading,a.length);
+  const length=pathLength(path);if(length>1.5)path=path.map(n=>n*1.5/length);
+  append(model,{feature:a.feature,shape:a.shape,path,turn:clamp(angle(a.heading,b.heading),-Math.PI,Math.PI),ratio:clamp(pathLength(path),.1,1.5),score:1});
 }
-function predict(model,points){
+function distance(a,b){let sum=0;for(let i=0;i<a.length;i++)sum+=(a[i]-b[i])**2;return sum/a.length;}
+function contextCost(e,d){return e.shape?distance(e.shape,d.shape)*30:(e.feature[0]-d.feature[0])**2+4*(e.feature[1]-d.feature[1])**2+.35;}
+function arcPath(turn,ratio){
+  const path=[0,0];let x=0,y=0;
+  for(let i=1;i<COUNT;i++){const h=turn*i/(COUNT-1);x+=Math.cos(h)*ratio/(COUNT-1);y+=Math.sin(h)*ratio/(COUNT-1);path.push(x,y);}return path;
+}
+// Extrapolate the sequence of turns over the whole stroke, rather than reducing
+// an S, a wave and a line with the same final heading to one circular arc.
+function patternPath(d){
+  const turns=d.headings.slice(1).map((h,i)=>angle(d.headings[i],h));
+  let heading=0,x=0,y=0;const path=[0,0];
+  for(let i=1;i<COUNT;i++){heading+=clamp(turns[(i-1)%turns.length],-.65,.65);x+=Math.cos(heading)*.5/(COUNT-1);y+=Math.sin(heading)*.5/(COUNT-1);path.push(x,y);}return path;
+}
+function pathOf(e){return e.path||arcPath(e.turn,e.ratio);}
+function isRejected(path,rejected){return rejected.some(p=>distance(path,p)<.00004);}
+function penalty(model,d,path){
+  let result=0;
+  for(const e of model.examples)if(e.score<0){const context=Math.exp(-contextCost(e,d)*2),similarity=Math.exp(-distance(path,pathOf(e))*300);result+=context*similarity*(-e.score)*.25;}
+  return result;
+}
+// Deterministic low-discrepancy mutations continue exploring new lengths,
+// bend profiles and wave phases as the retry index grows. No finite preset loop.
+function mutate(path,index){
+  const fraction=n=>n-Math.floor(n),radius=Math.min(1,.08+Math.sqrt(index)*.075);
+  const rotation=(fraction(index*.61803398875)*2-1)*Math.PI*radius;
+  const scale=.35+fraction(index*.41421356237)*1.3;
+  const wave=(fraction(index*.73205080757)*2-1)*radius*.55;
+  const frequency=1+Math.floor(fraction(index*.2360679775)*3);
+  const result=[0,0];let heading=0;
+  for(let i=1;i<COUNT;i++){
+    const dx=path[i*2]-path[(i-1)*2],dy=path[i*2+1]-path[(i-1)*2+1];
+    heading=Math.atan2(dy,dx)+rotation*i/(COUNT-1)+wave*Math.sin(i/(COUNT-1)*Math.PI*frequency);
+    const step=Math.hypot(dx,dy)*scale;
+    result.push(result.at(-2)+Math.cos(heading)*step,result.at(-1)+Math.sin(heading)*step);
+  }
+  let length=0;for(let i=2;i<result.length;i+=2)length+=Math.hypot(result[i]-result[i-2],result[i+1]-result[i-1]);
+  const factor=clamp(length,.1,1.5)/Math.max(.00001,length);return result.map(n=>n*factor);
+}
+function predict(model,points,search={}){
   const d=describe(points);if(!d)return null;
-  let best=null,cost=Infinity;
-  for(const e of model.examples){const c=(e.feature[0]-d.feature[0])**2+4*(e.feature[1]-d.feature[1])**2-.18*e.score;if(c<cost){cost=c;best=e;}}
-  const e=best||{feature:d.feature,turn:d.feature[0]*.5,ratio:.5,score:0};
-  const length=clamp(d.length*e.ratio,8,180),steps=Math.max(8,Math.ceil(length/3));
-  let p={...points.at(-1)};const generated=[p];
-  for(let i=1;i<=steps;i++){const h=d.heading+e.turn*i/steps;p={x:p.x+Math.cos(h)*length/steps,y:p.y+Math.sin(h)*length/steps};generated.push(p);}
-  return {points:generated,example:best,feature:d.feature,turn:e.turn,ratio:e.ratio};
+  const rejected=search.rejected||[],attempt=search.attempt||0;
+  const candidates=model.examples.filter(e=>e.score>=0).map(e=>({path:pathOf(e),example:e,cost:contextCost(e,d)-.12*e.score-(e.score>0&&e.shape&&distance(e.shape,d.shape)<1e-8?10000:0)}));
+  candidates.push({path:patternPath(d),example:null,cost:.6});
+  const ranked=candidates.map(c=>({...c,cost:c.cost+penalty(model,d,c.path)})).sort((a,b)=>a.cost-b.cost);
+  let best=ranked.find(c=>!isRejected(c.path,rejected));
+  if(attempt){
+    const anchor=search.anchor||ranked[0].path;
+    const variants=[];
+    for(let i=1;i<=12;i++){const path=mutate(anchor,(attempt-1)*12+i);if(!isRejected(path,rejected))variants.push({path,example:null,cost:.4+penalty(model,d,path)});}
+    variants.sort((a,b)=>a.cost-b.cost);
+    if(variants.length&&(!best||variants[0].cost<best.cost||attempt>ranked.length))best=variants[0];
+  }
+  if(!best)best={path:mutate(patternPath(d),attempt*12+13),example:null};
+  const path=best.path,scale=Math.min(d.length,180/Math.max(.1,pathLength(path))),c=Math.cos(d.heading),s=Math.sin(d.heading),end=points.at(-1);
+  const generated=[];for(let i=0;i<path.length;i+=2)generated.push({x:end.x+(path[i]*c-path[i+1]*s)*scale,y:end.y+(path[i]*s+path[i+1]*c)*scale});
+  const tail=generated.at(-1),prev=generated.at(-2);
+  return {points:generated,example:best.example,feature:d.feature,shape:d.shape,path:[...path],turn:angle(d.heading,Math.atan2(tail.y-prev.y,tail.x-prev.x)),ratio:clamp(pathLength(path),.1,1.5)};
 }
+function pathLength(path){let n=0;for(let i=2;i<path.length;i+=2)n+=Math.hypot(path[i]-path[i-2],path[i+1]-path[i-1]);return n;}
 function reward(model,prediction,value){
   if(value!==1&&value!==-1)throw Error('Nieprawidłowa ocena.');
-  if(prediction.example&&model.examples.includes(prediction.example))prediction.example.score=clamp(prediction.example.score+value*2,-20,20);
-  else append(model,{feature:prediction.feature,turn:prediction.turn,ratio:prediction.ratio,score:value*2});
+  // Store feedback against the full input shape AND the exact proposed path.
+  // An accepted variation becomes a reusable example for the complete stroke.
+  const exact=model.examples.find(e=>e.shape&&e.path&&distance(e.shape,prediction.shape)<1e-8&&distance(e.path,prediction.path)<1e-8);
+  if(exact)exact.score=clamp(exact.score+value*4,-20,20);
+  else append(model,{feature:[...prediction.feature],shape:[...prediction.shape],path:[...prediction.path],turn:prediction.turn,ratio:prediction.ratio,score:value>0?4:-4});
+  if(prediction.example&&prediction.example!==exact&&model.examples.includes(prediction.example))prediction.example.score=clamp(prediction.example.score+value,-20,20);
   model[value>0?'accepted':'rejected']++;
 }
 root.StrokeModel={create,validate,observe,predict,reward,describe};

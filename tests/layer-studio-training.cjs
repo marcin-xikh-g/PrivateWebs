@@ -21,16 +21,30 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   await emitStroke(50,90);
   assert.ok(await page.evaluate(()=>pendingTraining&&currentModel().examples.length===1));
   const human=await page.evaluate(()=>Array.from(trainingCtx.getImageData(80,93,1,1).data));
-  await page.keyboard.press('Backspace');assert.equal(await page.evaluate(()=>currentModel().rejected),1);
-  assert.equal(await page.evaluate(()=>pendingTraining),null);
+  const firstVariant=await page.evaluate(()=>JSON.stringify(pendingTraining.prediction.path));
+  const inputBefore=await page.evaluate(()=>JSON.stringify(pendingTraining.source));
+  const inkBefore=await page.evaluate(()=>trainingDrawing.toDataURL());
+  const variants=new Set([firstVariant]);
+  for(let i=0;i<20;i++){
+   if(i===5)await page.click('#rejectStroke');else await page.keyboard.press('Backspace');
+   const state=await page.evaluate(()=>({path:JSON.stringify(pendingTraining.prediction.path),attempt:pendingTraining.attempt,rejected:currentModel().rejected,source:JSON.stringify(pendingTraining.source)}));
+   assert.equal(state.attempt,i+1);assert.equal(state.rejected,i+1);assert.equal(state.source,inputBefore);
+   assert.ok(!variants.has(state.path),'UI repeated a rejected continuation');variants.add(state.path);
+  }
+  assert.equal(await page.evaluate(()=>trainingDrawing.toDataURL()),inkBefore,'retries changed human ink or baked rejected variants');
+  assert.equal(await page.$eval('#rejectStroke',e=>e.disabled),false);
+  assert.ok(await page.$eval('#trainStatus',e=>e.textContent.includes('Wariant 21')));
   assert.deepEqual(await page.evaluate(()=>Array.from(trainingCtx.getImageData(80,93,1,1).data)),human);
+  const acceptedPath=await page.evaluate(()=>pendingTraining.prediction.path);
+  await page.click('#acceptStroke');assert.equal(await page.evaluate(()=>pendingTraining),null);
+  assert.deepEqual(await page.evaluate(source=>StrokeModel.predict(currentModel(),JSON.parse(source)).path,inputBefore),acceptedPath);
   await emitStroke(60,160);await emitStroke(60,240);
-  assert.equal(await page.evaluate(()=>currentModel().accepted),1);
+  assert.equal(await page.evaluate(()=>currentModel().accepted),2);
   // Typing Backspace in the name field must not reject the pending proposal.
-  await page.focus('#modelName');await page.keyboard.press('Backspace');assert.equal(await page.evaluate(()=>currentModel().rejected),1);
+  await page.focus('#modelName');await page.keyboard.press('Backspace');assert.equal(await page.evaluate(()=>currentModel().rejected),20);
   await page.evaluate(()=>{window.savedModel=null;window.download=(blob,name)=>{window.savedModel={blob,name};};});
   await page.click('#exportModel');const exported=await page.evaluate(async()=>JSON.parse(await savedModel.blob.text()));
-  assert.equal(exported.accepted,2);assert.equal(exported.rejected,1);
+  assert.equal(exported.accepted,3);assert.equal(exported.rejected,20);assert.equal(exported.version,2);
   const upload=await page.$('#modelFile');await upload.uploadFile(path.resolve('docs/layer-editor/models/arc.json'));
   await page.waitForFunction(()=>currentModel().name==='Łuk');assert.equal(await page.evaluate(()=>studioModels.length),5);
   // Invalid model must not replace the active model or damage the library.
@@ -53,7 +67,17 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   await page.click('#fullscreenTips');await page.focus('#train');assert.equal(await page.$eval('#studioTooltip',e=>e.hidden),false);
   await page.click('#fullscreen');await page.waitForFunction(()=>!document.fullscreenElement);assert.equal(await page.$eval('#fullscreenTips',e=>e.hidden),true);
   await page.reload();assert.equal(await page.evaluate(()=>studioModels.length),5);
-  assert.equal(await page.evaluate(()=>studioModels[3].rejected),1);assert.equal(await page.evaluate(()=>studioModels[3].accepted),2);
+  assert.equal(await page.evaluate(()=>studioModels[3].rejected),20);assert.equal(await page.evaluate(()=>studioModels[3].accepted),3);
+  // A fully trained v2 model can exceed the old 256 KB import limit. Its own
+  // pretty-printed export must remain importable after hundreds of retries.
+  await page.evaluate(async()=>{
+   const large=structuredClone(studioModels[3]),examples=large.examples;large.name='Full training';
+   large.examples=Array.from({length:256},(_,i)=>structuredClone(examples[i%examples.length]));
+   const text=JSON.stringify(large,null,2);if(text.length<=256*1024)throw Error('Fixture did not exceed old import limit');
+   const dt=new DataTransfer();dt.items.add(new File([text],'full-model.json',{type:'application/json'}));
+   $('modelFile').files=dt.files;await $('modelFile').onchange({target:$('modelFile')});
+  });
+  assert.equal(await page.evaluate(()=>studioModels.length),6);assert.equal(await page.evaluate(()=>currentModel().examples.length),256);
   await page.setViewport({width:390,height:844});await page.click('#train');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.ok(await page.$eval('#trainCanvas',el=>el.getBoundingClientRect().width<390));
