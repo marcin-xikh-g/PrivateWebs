@@ -1,0 +1,18 @@
+﻿const assert=require('node:assert/strict');
+require('../docs/layer-editor/stroke-model.js');
+require('../docs/layer-editor/stroke-models.js');
+const fs=require('node:fs');
+for(const name of ['straight','arc','gesture'])assert.deepEqual(StrokeModel.validate(JSON.parse(fs.readFileSync(`docs/layer-editor/models/${name}.json`))),STROKE_PRESETS[['straight','arc','gesture'].indexOf(name)]);
+const points=Array.from({length:41},(_,i)=>({x:i*3,y:i*i*.05}));
+const model=StrokeModel.create('Test');
+assert.equal(StrokeModel.predict(model,[{x:0,y:0}]),null);
+StrokeModel.observe(model,points);assert.equal(model.examples.length,1);
+const prediction=StrokeModel.predict(model,points),score=prediction.example.score;
+StrokeModel.reward(model,prediction,-1);assert.equal(model.rejected,1);assert.ok(prediction.example.score<score);
+StrokeModel.reward(model,prediction,1);assert.equal(model.accepted,1);
+assert.deepEqual(StrokeModel.validate(JSON.parse(JSON.stringify(model))),model);
+assert.throws(()=>StrokeModel.validate({...model,examples:[{...model.examples[0],turn:Infinity}]}));
+assert.throws(()=>StrokeModel.validate({...model,examples:[{...model.examples[0],feature:[0]}]}));
+for(let i=0;i<300;i++)StrokeModel.observe(model,points);assert.equal(model.examples.length,256);
+const a=StrokeModel.predict(STROKE_PRESETS[0],points),b=StrokeModel.predict(STROKE_PRESETS[1],points);assert.notDeepEqual(a.points,b.points);
+console.log('PASS model: pretrained JSON parity, learning, rewards, validation, memory bound, different predictions');

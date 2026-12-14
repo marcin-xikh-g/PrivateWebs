@@ -17,6 +17,9 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 .panel-menu{position:relative}.panel-menu summary{cursor:pointer;list-style:none;padding:7px 9px;border:1px solid var(--line);border-radius:5px;background:var(--raised);user-select:none}.panel-menu summary::-webkit-details-marker{display:none}.menu-body{position:absolute;top:calc(100% + 6px);right:0;z-index:100;min-width:205px;max-height:70vh;overflow:auto;background:#242830;border:1px solid #454c58;border-radius:8px;box-shadow:0 8px 25px #0009;padding:12px;display:grid;gap:7px}.menu-body label{display:flex;gap:8px;align-items:center;cursor:pointer}.menu-body input{accent-color:var(--accent)}.workspace-hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);pointer-events:none;padding:5px 10px;background:#282c34c9;border-radius:5px;color:#c1c8d4}.viewport.panning,.viewport.panning canvas{cursor:grabbing!important}.viewport.pan-ready,.viewport.pan-ready canvas{cursor:grab!important}
 @media(max-width:850px){.header-info{gap:5px}.header-info #cursorPos{display:none}.viewport{padding:16px}.top .brand{width:auto}}@media(max-width:600px){.header-info #docInfo{display:none}.top{padding:5px;gap:4px}.top button,.panel-menu summary{padding:5px 6px}.top .brand{font-size:14px}.menu-body{left:0;right:auto}.panel-body{padding:8px}}
 
+
+#fullscreenTips[hidden]{display:none}#studioTooltip{position:fixed;z-index:10000;max-width:min(320px,90vw);padding:7px 10px;background:#eff4ff;color:#15243e;border-radius:5px;pointer-events:none;box-shadow:0 3px 15px #0008;font-size:12px}#studioTooltip[hidden]{display:none}
+#trainDialog{width:850px;max-width:96vw;max-height:94dvh;overflow:auto}#trainDialog h2{margin-bottom:5px}.train-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.train-toolbar input{min-width:0;max-width:200px}#trainCanvas{display:block;width:100%;height:auto;background:#111720;border:1px solid #49566b;border-radius:8px;touch-action:none;cursor:crosshair}#trainStatus{min-height:3em;color:#bed3fc;margin:10px 0}#trainDialog p{color:var(--muted)}#trainDialog button:focus-visible,#trainCanvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -25,7 +28,7 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <span class="brand">◈ Layer Studio</span><a href="../">PrivateWebs</a><span class="sep"></span>
 <button id="newDoc">Nowy</button><button id="importBtn">+ Importuj obrazy</button><button id="openProject">Otwórz projekt</button><button id="saveProject">Zapisz projekt</button><span class="sep"></span>
 <button id="undo" title="Ctrl+Z">↶ Cofnij</button><button id="redo" title="Ctrl+Y">↷ Ponów</button>
-<details class="panel-menu" id="panelMenu"><summary title="Pokaż lub ukryj panele">Panele ▾</summary><div class="menu-body"><strong>Panele narzędzi</strong><label><input type="checkbox" data-panel-toggle="tools" checked> Narzędzia</label><label><input type="checkbox" data-panel-toggle="brush" checked> Pędzel i kształty</label><label><input type="checkbox" data-panel-toggle="selection" checked> Zaznaczenie</label><label><input type="checkbox" data-panel-toggle="layers" checked> Warstwy</label><label><input type="checkbox" data-panel-toggle="transform" checked> Transformacje</label><label><input type="checkbox" data-panel-toggle="filters" checked> Kolory i efekty</label><label><input type="checkbox" data-panel-toggle="view" checked> Widok</label><button id="togglePanels" title="Ukryj / pokaż wszystkie panele (Tab)">Ukryj wszystkie (Tab)</button><button id="resetLayout" title="Przywróć domyślną pozycję paneli">Resetuj układ</button></div></details><button id="toggleQuick" title="Pokaż / ukryj panele (Tab)">▦</button><span class="spacer"></span><button id="export" class="primary">↓ Eksport PNG</button>
+<details class="panel-menu" id="panelMenu"><summary title="Pokaż lub ukryj panele">Panele ▾</summary><div class="menu-body"><strong>Panele narzędzi</strong><label><input type="checkbox" data-panel-toggle="tools" checked> Narzędzia</label><label><input type="checkbox" data-panel-toggle="brush" checked> Pędzel i kształty</label><label><input type="checkbox" data-panel-toggle="selection" checked> Zaznaczenie</label><label><input type="checkbox" data-panel-toggle="layers" checked> Warstwy</label><label><input type="checkbox" data-panel-toggle="transform" checked> Transformacje</label><label><input type="checkbox" data-panel-toggle="filters" checked> Kolory i efekty</label><label><input type="checkbox" data-panel-toggle="view" checked> Widok</label><button id="togglePanels" title="Ukryj / pokaż wszystkie panele (Tab)">Ukryj wszystkie (Tab)</button><button id="resetLayout" title="Przywróć domyślną pozycję paneli">Resetuj układ</button></div></details><button id="toggleQuick" title="Pokaż / ukryj panele (Tab)">▦</button><span class="spacer"></span><button id="fullscreen" title="Włącz pełny ekran">⛶ Pełny ekran</button><button id="fullscreenTips" hidden aria-pressed="true">Tooltipy: włączone</button><button id="train" title="Trenuj model kontynuacji pędzla">Train</button><button id="export" class="primary">↓ Eksport PNG</button>
 <input class="hidden" id="images" type="file" accept="image/*" multiple><input class="hidden" id="projectFile" type="file" accept=".json,application/json">
 <div class="header-info"><span id="message" role="status">Gotowe. Dodaj obrazy lub zacznij rysować.</span><span id="cursorPos">X: — Y: —</span><span id="engineStatus" role="status" style="padding:3px 8px;border:1px solid #478761;border-radius:4px;color:#9ae6b0">Canvas 2D · Dirty Rect</span><span id="docInfo"></span></div>
 </header>
@@ -46,6 +49,7 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <label>Kolor <input type="color" id="color" value="#eb4559"></label>
 <label>Rozmiar <input type="range" id="size" min="1" max="200" value="12"><input type="number" id="sizeNum" min="1" max="200" value="12"> px</label>
 <label>Krycie <input id="brushOpacity" type="range" min="1" max="100" value="100"><span id="brushPct">100%</span></label>
+<label><input type="checkbox" id="assist"> Kontynuacja modelu</label><label>Model <select id="assistModel" aria-label="Model kontynuacji"></select></label>
 <label><input type="checkbox" id="pixel"> Pixel art</label>
 <label><input type="checkbox" id="filled"> Wypełniony kształt</label>
 </div></section>
@@ -83,6 +87,19 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <div class="muted">Spacja + przeciągnij lub środkowy przycisk myszy: przesuwanie widoku. Ctrl + rolka: zoom.</div></div></section></div><div id="workspaceHint" class="workspace-hint" hidden>Tab — przywróć panele</div></main>
 </div>
 <dialog id="newDialog"><form id="newForm"><h2>Nowy dokument</h2><label>Szerokość <input id="newW" type="number" min="1" max="4096" value="1024" required> px</label><label>Wysokość <input id="newH" type="number" min="1" max="4096" value="768" required> px</label><p class="muted">Nowy dokument zastąpi bieżący. Zapisz projekt, jeśli chcesz go zachować.</p><div class="inline"><button type="button" id="cancelNew">Anuluj</button><button class="primary">Utwórz</button></div></form></dialog>
+<dialog id="trainDialog" aria-labelledby="trainTitle">
+<h2 id="trainTitle">Train · kontynuacja pędzla</h2>
+<p>Narysuj pociągnięcie. Niebieska końcówka to propozycja modelu. <strong>Backspace</strong> usuwa ją i daje −1. Następne pociągnięcie lub „Akceptuj” daje +1. Samo czekanie nie zatwierdza propozycji.</p>
+<div class="train-toolbar"><label>Model <select id="trainModel"></select></label><button id="newModel">Nowy model</button><input id="modelName" aria-label="Nazwa modelu" maxlength="60"><button id="renameModel">Zmień nazwę</button></div>
+<canvas id="trainCanvas" width="800" height="360" tabindex="0" aria-label="Płótno treningowe. Narysuj pociągnięcie, Backspace odrzuca propozycję."></canvas>
+<div id="trainStatus" role="status" aria-live="polite"></div>
+<div class="train-toolbar"><button id="acceptStroke">Akceptuj +1</button><button id="rejectStroke">Odrzuć −1 (Backspace)</button><button id="clearTraining">Wyczyść płótno</button></div>
+<p>Model uczy się geometrii Twoich śladów i ocen propozycji. Trening jest lokalny; gotowe modele stanowią punkty startowe. Modele zapisują się w tej przeglądarce. JSON pozwala przenieść je na inne urządzenie.</p>
+<div class="train-toolbar"><button id="exportModel">↓ Eksport modelu JSON</button><button id="importModel">↑ Import modelu JSON</button><span class="spacer"></span><button id="closeTrain" class="primary">Gotowe</button></div>
+<input id="modelFile" type="file" accept=".json,application/json" hidden>
+</dialog><div id="studioTooltip" role="tooltip" hidden></div>
+<script src="stroke-models.js"></script>
+<script src="stroke-model.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -111,7 +128,7 @@ function historyUI(){$('undo').disabled=busy||!history.length;$('redo').disabled
 function undo(){if(busy||gesture||!history.length)return;future.push(snapshot());trim(future);restore(history.pop());message('Cofnięto zmianę.');}
 function redo(){if(busy||gesture||!future.length)return;history.push(snapshot());trim(history);restore(future.pop());message('Ponowiono zmianę.');}
 function editable(){const l=selected();if(busy){message('Trwa wczytywanie.');return null;}if(!l||l.locked||!l.visible){message('Wybierz widoczną, odblokowaną warstwę.');return null;}return l;}
-function setBusy(v){busy=v;historyUI();for(const id of ['newDoc','importBtn','openProject','saveProject','export'])$(id).disabled=v;}
+function setBusy(v){busy=v;historyUI();for(const id of ['newDoc','importBtn','openProject','saveProject','export','train'])$(id).disabled=v;}
 function sizeView(){view.width=overlay.width=W;view.height=overlay.height=H;overlayDirty=false;thumbDirty=false;setZoom(zoom);}
 function setZoom(z){zoom=clamp(z,.05,12);$('sheet').style.width=W*zoom+'px';$('sheet').style.height=H*zoom+'px';$('zoomLabel').textContent=Math.round(zoom*100)+'%';queuePrefs();}
 function fit(){const v=$('viewport');setZoom(Math.min(1,Math.max(.05,Math.min((v.clientWidth-84)/W,(v.clientHeight-84)/H))));}
@@ -190,14 +207,14 @@ if(tool==='picker'){flush();const d=ctx.getImageData(p.x,p.y,1,1).data;$('color'
 if(tool==='select'){gesture={tool,pointerId:e.pointerId,start:p,last:p,previous:selection?{...selection}:null};selectBox(p,p);view.setPointerCapture(e.pointerId);schedule(null,true);return;}
 const l=editable();if(!l)return;if(tool==='fill'){bucket(l,p);return;}
 // A gesture keeps the pre-edit buffer for Undo, without copying unrelated layers.
-const before=snapshot();gesture={...config(),tool,pointerId:e.pointerId,start:p,last:p,layer:l,ox:l.x,oy:l.y,before};view.setPointerCapture(e.pointerId);
+const before=snapshot();gesture={...config(),tool,pointerId:e.pointerId,start:p,last:p,layer:l,ox:l.x,oy:l.y,before,points:tool==='brush'?[p]:null};view.setPointerCapture(e.pointerId);
 if(tool==='brush'||tool==='eraser'){writable(l);stroke(l,p,p,gesture);schedule(paintRegion(gesture,p,p));}
 else if(tool!=='move')schedule(null,true);});
 function advance(e,reportCursor=true){const rect=view.getBoundingClientRect(),raw=point(e,rect);if(reportCursor)cursorText='X: '+raw.x+' Y: '+raw.y;
 if(!gesture||gesture.pointerId!==e.pointerId){schedule();return;}const g=gesture,p={x:clamp(raw.x,-W,W*2),y:clamp(raw.y,-H,H*2)};
 if(g.tool==='select'){selectBox(g.start,p);schedule(null,true);}
 else if(g.tool==='move'){const old=layerBounds(g.layer);g.layer.x=g.ox+p.x-g.start.x;g.layer.y=g.oy+p.y-g.start.y;schedule(union(old,layerBounds(g.layer)));}
-else if(g.tool==='brush'||g.tool==='eraser'){let region=null;const samples=e.getCoalescedEvents?.()||[];for(const sample of [...samples,e]){const q0=point(sample,rect),q={x:clamp(q0.x,-W,W*2),y:clamp(q0.y,-H,H*2)};if(g.last.x===q.x&&g.last.y===q.y)continue;stroke(g.layer,g.last,q,g);region=union(region,paintRegion(g,g.last,q));g.last=q;}schedule(region);}
+else if(g.tool==='brush'||g.tool==='eraser'){let region=null;const samples=e.getCoalescedEvents?.()||[];for(const sample of [...samples,e]){const q0=point(sample,rect),q={x:clamp(q0.x,-W,W*2),y:clamp(q0.y,-H,H*2)};if(g.last.x===q.x&&g.last.y===q.y)continue;stroke(g.layer,g.last,q,g);region=union(region,paintRegion(g,g.last,q));if(g.points){g.points.push(q);if(g.points.length>2048)g.points=g.points.filter((_,i)=>i%2===0||i===g.points.length-1);}g.last=q;}schedule(region);}
 else schedule(null,true);g.last=p;}
 view.addEventListener('pointermove',advance);
 function endGesture(cancel=false){if(!gesture)return;const g=gesture;gesture=null;
@@ -205,6 +222,7 @@ if(cancel){if(g.tool==='select'){selection=g.previous;schedule(null,true);}else 
 if(g.tool==='select'){schedule(null,true);return;}
 if(g.tool==='move'&&g.layer.x===g.ox&&g.layer.y===g.oy){schedule();return;}
 if(['line','rect','ellipse'].includes(g.tool)){const c=writable(g.layer);c.save();clip(c,g.layer);c.globalAlpha=g.opacity;drawShape(c,g,g.last,g.layer.x,g.layer.y);c.restore();schedule(strokeBounds(g.start,g.last,g),true);}
+if(g.tool==='brush'&&g.points&&$('assist').checked)applyModelStroke(g);
 history.push(g.before);trim(history);future=[];historyUI();
 schedule(null,false,true);}
 view.addEventListener('pointerup',e=>{if(gesture&&gesture.pointerId===e.pointerId){advance(e);endGesture();}});
@@ -232,12 +250,12 @@ $('zoomIn').onclick=()=>{setZoom(zoom*1.25);schedule(null,true);};$('zoomOut').o
 const viewport=$('viewport');viewport.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:1/1.12));schedule(null,true);}},{passive:false});
 document.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer.types).includes('Files')){e.preventDefault();viewport.classList.add('over');}});document.addEventListener('dragleave',e=>{if(!e.relatedTarget)viewport.classList.remove('over');});document.addEventListener('drop',e=>{e.preventDefault();viewport.classList.remove('over');importImages(e.dataTransfer.files);});
 document.addEventListener('paste',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable)return;const files=Array.from(e.clipboardData?.items||[]).filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(files.length){e.preventDefault();importImages(files);}});
-document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('newDialog').open)return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}if(mod&&k==='y'){e.preventDefault();redo();return;}if(mod&&k==='s'){e.preventDefault();saveProject();return;}if(mod)return;if(k==='escape'){if(gesture)endGesture(true);else{selection=null;schedule(null,true);}return;}if(k==='delete'){e.preventDefault();eraseSelection();return;}const map={b:'brush',e:'eraser',v:'move',m:'select',g:'fill',l:'line',r:'rect',o:'ellipse',i:'picker'};if(map[k]&&!gesture)selectTool(map[k]);});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('newDialog').open||$('trainDialog').open)return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}if(mod&&k==='y'){e.preventDefault();redo();return;}if(mod&&k==='s'){e.preventDefault();saveProject();return;}if(mod)return;if(k==='escape'){if(gesture)endGesture(true);else{selection=null;schedule(null,true);}return;}if(k==='delete'){e.preventDefault();eraseSelection();return;}const map={b:'brush',e:'eraser',v:'move',m:'select',g:'fill',l:'line',r:'rect',o:'ellipse',i:'picker'};if(map[k]&&!gesture)selectTool(map[k]);});
 
 /* Persist UI settings only; project pixels and per-layer properties belong in project JSON. */
 const PREF_KEY='PrivateWebs.LayerStudio.workspace.v1';
-const preferenceIds=['color','sizeNum','brushOpacity','pixel','filled','scalePct','brightness','contrast','alphaThreshold'];
-const preferenceChecks=new Set(['pixel','filled']);
+const preferenceIds=['color','sizeNum','brushOpacity','pixel','filled','assist','scalePct','brightness','contrast','alphaThreshold'];
+const preferenceChecks=new Set(['pixel','filled','assist']);
 const panelEls=Array.from(document.querySelectorAll('[data-panel]'));
 const panelStates={};let panelZ=1,allPanelsHidden=false,prefReady=false,prefTimer=0,storageWarned=false,panelDrag=null,viewDrag=null,spacePan=false;
 function readPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'null');return p&&typeof p==='object'?p:{};}catch{return {};}}
@@ -289,7 +307,7 @@ document.addEventListener('change',e=>{if(preferenceIds.includes(e.target.id)||e
 $('viewport').addEventListener('scroll',queuePrefs,{passive:true});window.addEventListener('pagehide',savePrefs);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')savePrefs();});
 }
 function isTyping(e){return /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable;}
-document.addEventListener('keydown',e=>{if(isTyping(e)||$('newDialog').open)return;if(e.key==='Tab'&&(e.target===document.body||e.target===$('canvas')||e.target===$('viewport'))){e.preventDefault();toggleAllPanels();}if(e.code==='Space'&&!e.target.closest('button,summary,[role="button"]')){e.preventDefault();spacePan=true;$('viewport').classList.add('pan-ready');}});
+document.addEventListener('keydown',e=>{if(isTyping(e)||$('newDialog').open||$('trainDialog').open)return;if(e.key==='Tab'&&(e.target===document.body||e.target===$('canvas')||e.target===$('viewport'))){e.preventDefault();toggleAllPanels();}if(e.code==='Space'&&!e.target.closest('button,summary,[role="button"]')){e.preventDefault();spacePan=true;$('viewport').classList.add('pan-ready');}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'){spacePan=false;$('viewport').classList.remove('pan-ready');}});
 window.addEventListener('blur',()=>{spacePan=false;viewDrag=null;$('viewport').classList.remove('pan-ready','panning');});
 $('viewport').addEventListener('pointerdown',e=>{if(gesture||viewDrag||!(e.button===1||(e.button===0&&spacePan)))return;const v=$('viewport');viewDrag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:v.scrollLeft,sy:v.scrollTop};e.preventDefault();e.stopImmediatePropagation();v.setPointerCapture(e.pointerId);v.classList.add('panning');},{capture:true});
@@ -299,4 +317,5 @@ $('viewport').addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()
 
 initWorkspace();
 </script>
+<script src="studio-training.js"></script>
 </body></html>
