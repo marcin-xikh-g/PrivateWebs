@@ -15,6 +15,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.05999999999999954,
         "ratio": 1.0000000000000004,
         "score": 1,
+        "length": 29.99998681640721,
         "shape": [
           0,
           0,
@@ -96,6 +97,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0,
         "ratio": 1,
         "score": 1,
+        "length": 30,
         "shape": [
           0,
           0,
@@ -177,6 +179,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.05999999999999954,
         "ratio": 1.0000000000000004,
         "score": 1,
+        "length": 29.99998681640721,
         "shape": [
           0,
           0,
@@ -258,6 +261,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.05999999999999954,
         "ratio": 1.0000000000000004,
         "score": 1,
+        "length": 59.99997363281442,
         "shape": [
           0,
           0,
@@ -339,6 +343,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0,
         "ratio": 1,
         "score": 1,
+        "length": 60,
         "shape": [
           0,
           0,
@@ -420,6 +425,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.05999999999999954,
         "ratio": 1.0000000000000004,
         "score": 1,
+        "length": 59.99997363281442,
         "shape": [
           0,
           0,
@@ -501,6 +507,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.05999999999999954,
         "ratio": 1.0000000000000004,
         "score": 1,
+        "length": 119.99994726562883,
         "shape": [
           0,
           0,
@@ -582,6 +589,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0,
         "ratio": 1,
         "score": 1,
+        "length": 120,
         "shape": [
           0,
           0,
@@ -663,6 +671,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.05999999999999954,
         "ratio": 1.0000000000000004,
         "score": 1,
+        "length": 119.99994726562883,
         "shape": [
           0,
           0,
@@ -753,6 +762,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.31500000000000045,
         "ratio": 0.9999999999999999,
         "score": 1,
+        "length": 29.99963662793082,
         "shape": [
           0,
           0,
@@ -834,6 +844,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.3750000000000017,
         "ratio": 1,
         "score": 1,
+        "length": 29.999485017342526,
         "shape": [
           0,
           0,
@@ -915,6 +926,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.4350000000000008,
         "ratio": 1,
         "score": 1,
+        "length": 29.99930704002127,
         "shape": [
           0,
           0,
@@ -996,6 +1008,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.31500000000000045,
         "ratio": 0.9999999999999999,
         "score": 1,
+        "length": 59.99927325586164,
         "shape": [
           0,
           0,
@@ -1077,6 +1090,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.3750000000000017,
         "ratio": 1,
         "score": 1,
+        "length": 59.99897003468505,
         "shape": [
           0,
           0,
@@ -1158,6 +1172,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.4350000000000008,
         "ratio": 1,
         "score": 1,
+        "length": 59.99861408004254,
         "shape": [
           0,
           0,
@@ -1239,6 +1254,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.31500000000000045,
         "ratio": 0.9999999999999999,
         "score": 1,
+        "length": 119.99854651172328,
         "shape": [
           0,
           0,
@@ -1320,6 +1336,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.3750000000000017,
         "ratio": 1,
         "score": 1,
+        "length": 119.9979400693701,
         "shape": [
           0,
           0,
@@ -1401,6 +1418,7 @@ globalThis.STROKE_PRESETS = [
         "turn": 0.4350000000000008,
         "ratio": 1,
         "score": 1,
+        "length": 119.99722816008509,
         "shape": [
           0,
           0,
@@ -1491,6 +1509,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.5099999999999993,
         "ratio": 1.0000000000000002,
         "score": 1,
+        "length": 29.99904749039201,
         "shape": [
           0,
           0,
@@ -1572,6 +1591,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.45000000000000184,
         "ratio": 0.9999999999999998,
         "score": 1,
+        "length": 29.999258425906767,
         "shape": [
           0,
           0,
@@ -1653,6 +1673,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.38999999999999896,
         "ratio": 1.0000000000000007,
         "score": 1,
+        "length": 29.999442994887698,
         "shape": [
           0,
           0,
@@ -1734,6 +1755,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.5099999999999993,
         "ratio": 1.0000000000000002,
         "score": 1,
+        "length": 59.99809498078402,
         "shape": [
           0,
           0,
@@ -1815,6 +1837,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.45000000000000184,
         "ratio": 0.9999999999999998,
         "score": 1,
+        "length": 59.998516851813534,
         "shape": [
           0,
           0,
@@ -1896,6 +1919,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.38999999999999896,
         "ratio": 1.0000000000000007,
         "score": 1,
+        "length": 59.998885989775395,
         "shape": [
           0,
           0,
@@ -1977,6 +2001,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.5099999999999993,
         "ratio": 1.0000000000000002,
         "score": 1,
+        "length": 119.99618996156804,
         "shape": [
           0,
           0,
@@ -2058,6 +2083,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.45000000000000184,
         "ratio": 0.9999999999999998,
         "score": 1,
+        "length": 119.99703370362707,
         "shape": [
           0,
           0,
@@ -2139,6 +2165,7 @@ globalThis.STROKE_PRESETS = [
         "turn": -0.38999999999999896,
         "ratio": 1.0000000000000007,
         "score": 1,
+        "length": 119.99777197955079,
         "shape": [
           0,
           0,

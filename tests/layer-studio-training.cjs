@@ -20,6 +20,8 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   },{x,y});
   await emitStroke(50,90);
   assert.ok(await page.evaluate(()=>pendingTraining&&currentModel().examples.length===1));
+  assert.ok(await page.$eval('#trainStatus',e=>/Gest: \d+ px · kontynuacja: \d+ px/.test(e.textContent)));
+  assert.ok(await page.evaluate(()=>Math.abs(pendingTraining.prediction.length-Math.hypot(100,10))<1e-8));
   const human=await page.evaluate(()=>Array.from(trainingCtx.getImageData(80,93,1,1).data));
   const firstVariant=await page.evaluate(()=>JSON.stringify(pendingTraining.prediction.path));
   const inputBefore=await page.evaluate(()=>JSON.stringify(pendingTraining.source));
@@ -45,6 +47,7 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   await page.evaluate(()=>{window.savedModel=null;window.download=(blob,name)=>{window.savedModel={blob,name};};});
   await page.click('#exportModel');const exported=await page.evaluate(async()=>JSON.parse(await savedModel.blob.text()));
   assert.equal(exported.accepted,3);assert.equal(exported.rejected,20);assert.equal(exported.version,2);
+  assert.ok(exported.examples.every(e=>Number.isFinite(e.length)&&e.length>=8),'export lost gesture lengths');
   const upload=await page.$('#modelFile');await upload.uploadFile(path.resolve('docs/layer-editor/models/arc.json'));
   await page.waitForFunction(()=>currentModel().name==='Łuk');assert.equal(await page.evaluate(()=>studioModels.length),5);
   // Invalid model must not replace the active model or damage the library.

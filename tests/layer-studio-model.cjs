@@ -7,8 +7,8 @@ const points=Array.from({length:41},(_,i)=>({x:i*3,y:i*i*.05}));
 const model=StrokeModel.create('Test');
 assert.equal(StrokeModel.predict(model,[{x:0,y:0}]),null);
 StrokeModel.observe(model,points);assert.equal(model.examples.length,1);
-const prediction=StrokeModel.predict(model,points),score=prediction.example.score;
-StrokeModel.reward(model,prediction,-1);assert.equal(model.rejected,1);assert.ok(prediction.example.score<score);
+const prediction=StrokeModel.predict(model,points);
+StrokeModel.reward(model,prediction,-1);assert.equal(model.rejected,1);assert.ok(model.examples.some(e=>e.score<0&&e.length===prediction.length));
 StrokeModel.reward(model,prediction,1);assert.equal(model.accepted,1);
 assert.deepEqual(StrokeModel.validate(JSON.parse(JSON.stringify(model))),model);
 assert.throws(()=>StrokeModel.validate({...model,examples:[{...model.examples[0],turn:Infinity}]}));
@@ -52,11 +52,40 @@ assert.equal(retryModel.rejected,100);
 StrokeModel.reward(retryModel,proposal,1);
 const restored=StrokeModel.validate(JSON.parse(JSON.stringify(retryModel)));
 assert.deepEqual(StrokeModel.predict(restored,waveA).path,proposal.path,'accepted retry must survive JSON round trip');
-// Matching uses the whole shape in a coordinate frame independent of pose/scale.
-const transformed=waveA.map(p=>({x:500-p.y*2,y:100+p.x*2}));
+// Position and rotation remain invariant; scale is a separate learned feature.
+const transformed=waveA.map(p=>({x:500-p.y,y:100+p.x}));
 assert.deepEqual(StrokeModel.predict(restored,transformed).path,proposal.path);
 const legacy=StrokeModel.validate({format:'LayerStudioStrokeModel',version:1,name:'Legacy',accepted:3,rejected:2,examples:[{feature:[0,1],turn:.2,ratio:.5,score:1}]});
 assert.equal(legacy.version,2);assert.equal(legacy.accepted,3);assert.ok(StrokeModel.predict(legacy,points));
 assert.throws(()=>StrokeModel.validate({...restored,examples:[{...restored.examples[0],shape:[0,1]}]}));
 assert.throws(()=>StrokeModel.validate({...restored,examples:[{...restored.examples[0],path:Array(34).fill(0)}]}));
 console.log('PASS whole-stroke distinction, 100 evolving retries, accepted-path recall, pose invariance, JSON v1 migration and v2 validation');
+// Teach identical shapes at different physical lengths different continuations.
+const lengthsModel=StrokeModel.create('Lengths');
+const short=waveA.map(p=>({x:p.x*.25,y:p.y*.25})),long=waveA.map(p=>({x:p.x*2,y:p.y*2}));
+const shortPrediction=StrokeModel.predict(lengthsModel,short);StrokeModel.reward(lengthsModel,shortPrediction,1);
+const shortScore=lengthsModel.examples[0].score;
+const longInitial=StrokeModel.predict(lengthsModel,long);StrokeModel.reward(lengthsModel,longInitial,-1);
+assert.equal(lengthsModel.examples[0].score,shortScore,'long-stroke rejection changed the short-stroke score');
+const longPrediction=StrokeModel.predict(lengthsModel,long,{attempt:7,anchor:longInitial.path,rejected:[longInitial.path]});
+StrokeModel.reward(lengthsModel,longPrediction,1);
+const lengthsLoaded=StrokeModel.validate(JSON.parse(JSON.stringify(lengthsModel)));
+assert.deepEqual(StrokeModel.predict(lengthsLoaded,short).path,shortPrediction.path);
+assert.deepEqual(StrokeModel.predict(lengthsLoaded,long).path,longPrediction.path);
+assert.notDeepEqual(shortPrediction.path,longPrediction.path);
+assert.ok(lengthsLoaded.examples.every(e=>Number.isFinite(e.length)&&e.length>=8));
+// A long gesture's continuation scales by its learned ratio, without a 180px cap.
+const fallback=StrokeModel.create('Proportional');
+const shortOut=StrokeModel.predict(fallback,short),longOut=StrokeModel.predict(fallback,long);
+assert.ok(longOut.continuationLength>180);
+assert.ok(Math.abs(longOut.continuationLength/shortOut.continuationLength-8)<1e-10);
+const drawnLength=ps=>ps.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-ps[i].x,p.y-ps[i].y),0);
+assert.ok(Math.abs(drawnLength(longOut.points)-longOut.continuationLength)<1e-8);
+assert.ok(StrokeModel.describe(waveA).length>Math.hypot(waveA.at(-1).x-waveA[0].x,waveA.at(-1).y-waveA[0].y),'length must follow the path');
+// Earlier v2 JSON omitted length: preserve its examples and learn length on new feedback.
+const oldV2=structuredClone(lengthsLoaded);oldV2.examples.forEach(e=>delete e.length);
+const migratedV2=StrokeModel.validate(oldV2);assert.equal(migratedV2.examples.length,oldV2.examples.length);
+assert.ok(StrokeModel.predict(migratedV2,long));
+assert.throws(()=>StrokeModel.validate({...lengthsLoaded,examples:[{...lengthsLoaded.examples[0],length:-1}]}));
+assert.throws(()=>StrokeModel.validate({...lengthsLoaded,examples:[{...lengthsLoaded.examples[0],length:Infinity}]}));
+console.log('PASS length-specific learning and rejection, proportional continuation beyond 180px, arc length, JSON length persistence and backward compatibility');

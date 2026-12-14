@@ -12,7 +12,7 @@ function modelUI(){
  $('modelName').value=currentModel().name;trainingStatus();
 }
 function trainingStatus(note=''){
- const m=currentModel();$('trainStatus').textContent=[note,`${m.name} · przykłady: ${m.examples.length} · oceny +${m.accepted} / −${m.rejected}.`,pendingTraining?`Wariant ${pendingTraining.attempt+1}: Backspace = −1 i nowa propozycja, kolejny ślad = +1.`:'Narysuj kolejny ślad.',storageNotice].filter(Boolean).join(' ');
+ const m=currentModel(),p=pendingTraining?.prediction;$('trainStatus').textContent=[note,`${m.name} · przykłady: ${m.examples.length} · oceny +${m.accepted} / −${m.rejected}.`,p?`Gest: ${Math.round(p.length)} px · kontynuacja: ${Math.round(p.continuationLength)} px.`:'',pendingTraining?`Wariant ${pendingTraining.attempt+1}: Backspace = −1 i nowa propozycja, kolejny ślad = +1.`:'Narysuj kolejny ślad.',storageNotice].filter(Boolean).join(' ');
  $('acceptStroke').disabled=$('rejectStroke').disabled=!pendingTraining;
 }
 function paintTraining(points,color){
