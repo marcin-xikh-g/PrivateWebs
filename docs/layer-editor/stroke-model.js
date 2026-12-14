@@ -47,14 +47,14 @@ function validate(v){
   }
   return out;
 }
-function append(model,e){if(model.examples.length>=LIMIT)model.examples.shift();model.examples.push(e);}
+function append(model,e){if(model.examples.length>=LIMIT)model.examples.shift();model.examples.push(e);return e;}
 // Learn the actual target path, including the order of bends, from a human stroke.
 function observe(model,points){
   const r=resample(points,33);if(!r||r.length<16)return;
   const a=describe(r.points.slice(0,17)),b=describe(r.points.slice(16));if(!a||!b)return;
   let path=localPath(b.points,a.points.at(-1),a.heading,a.length);
   const length=pathLength(path);if(length>1.5)path=path.map(n=>n*1.5/length);
-  append(model,{feature:a.feature,shape:a.shape,length:a.length,path,turn:clamp(angle(a.heading,b.heading),-Math.PI,Math.PI),ratio:clamp(pathLength(path),.1,1.5),score:1});
+  return append(model,{feature:a.feature,shape:a.shape,length:a.length,path,turn:clamp(angle(a.heading,b.heading),-Math.PI,Math.PI),ratio:clamp(pathLength(path),.1,1.5),score:1});
 }
 function distance(a,b){let sum=0;for(let i=0;i<a.length;i++)sum+=(a[i]-b[i])**2;return sum/a.length;}
 function lengthCost(e,d){return e.length===undefined?.35:1.5*Math.log(d.length/e.length)**2;}
@@ -118,13 +118,13 @@ function predict(model,points,search={}){
 }
 function pathLength(path){let n=0;for(let i=2;i<path.length;i+=2)n+=Math.hypot(path[i]-path[i-2],path[i+1]-path[i-1]);return n;}
 function reward(model,prediction,value){
-  if(value!==1&&value!==-1)throw Error('Nieprawidłowa ocena.');
+  if(![1,-1,-5].includes(value))throw Error('Nieprawidłowa ocena.');
   // Store feedback against the full input shape AND the exact proposed path.
   // An accepted variation becomes a reusable example for the complete stroke.
   const exact=model.examples.find(e=>e.shape&&e.path&&sameLength(e.length,prediction.length)&&distance(e.shape,prediction.shape)<1e-8&&distance(e.path,prediction.path)<1e-8);
-  if(exact)exact.score=clamp(exact.score+value*4,-20,20);
-  else append(model,{feature:[...prediction.feature],shape:[...prediction.shape],length:prediction.length,path:[...prediction.path],turn:prediction.turn,ratio:prediction.ratio,score:value>0?4:-4});
-  if(prediction.example&&prediction.example!==exact&&sameLength(prediction.example.length,prediction.length)&&model.examples.includes(prediction.example))prediction.example.score=clamp(prediction.example.score+value,-20,20);
+  if(exact)exact.score=value===-5?-20:clamp(exact.score+value*4,-20,20);
+  else append(model,{feature:[...prediction.feature],shape:[...prediction.shape],length:prediction.length,path:[...prediction.path],turn:prediction.turn,ratio:prediction.ratio,score:value*4});
+  if(prediction.example&&prediction.example!==exact&&sameLength(prediction.example.length,prediction.length)&&model.examples.includes(prediction.example))prediction.example.score=value===-5?-20:clamp(prediction.example.score+value,-20,20);
   model[value>0?'accepted':'rejected']++;
 }
 root.StrokeModel={create,validate,observe,predict,reward,describe};

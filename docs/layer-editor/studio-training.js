@@ -14,6 +14,7 @@ function modelUI(){
 function trainingStatus(note=''){
  const m=currentModel(),p=pendingTraining?.prediction;$('trainStatus').textContent=[note,`${m.name} · przykłady: ${m.examples.length} · oceny +${m.accepted} / −${m.rejected}.`,p?`Gest: ${Math.round(p.length)} px · kontynuacja: ${Math.round(p.continuationLength)} px.`:'',pendingTraining?`Wariant ${pendingTraining.attempt+1}: Backspace = −1 i nowa propozycja, kolejny ślad = +1.`:'Narysuj kolejny ślad.',storageNotice].filter(Boolean).join(' ');
  $('acceptStroke').disabled=$('rejectStroke').disabled=!pendingTraining;
+ $('cancelStroke').disabled=!pendingTraining&&!trainingGesture;
 }
 function paintTraining(points,color){
  if(!points.length)return;trainingCtx.strokeStyle=trainingCtx.fillStyle=color;trainingCtx.lineWidth=4;trainingCtx.lineCap='round';trainingCtx.lineJoin='round';
@@ -30,12 +31,25 @@ function settleTraining(value){
  }
  saveModels();trainingPreview();trainingStatus(value>0?'Zaakceptowano +1.':'Odrzucono −1. Nowa kontynuacja tego samego śladu.');
 }
+function cancelTrainingGesture(){
+ const session=pendingTraining,g=trainingGesture;if(!session&&!g)return;
+ const model=session?.model||currentModel(),prediction=session?.prediction||StrokeModel.predict(model,g.points);
+ // Remove the human gesture's auto-observed teaching example; retain feedback
+ // from earlier rejections and all previously accepted ink.
+ if(session?.observed){const i=model.examples.indexOf(session.observed);if(i!==-1)model.examples.splice(i,1);}
+ if(prediction)StrokeModel.reward(model,prediction,-5);
+ pendingTraining=null;trainingGesture=null;
+ trainingCtx.putImageData((session||g).before,0,0);
+ if(g&&trainCanvas.hasPointerCapture(g.id))trainCanvas.releasePointerCapture(g.id);
+ saveModels();trainingPreview();trainingStatus(prediction?'Mocna ocena −5. Anulowano cały gest.':'Anulowano zbyt krótki gest.');
+}
 function changeModel(value){if(trainingGesture)return;settleTraining(1);modelIndex=Number(value);saveModels();modelUI();}
 $('trainModel').onchange=e=>changeModel(e.target.value);$('assistModel').onchange=e=>changeModel(e.target.value);
 $('train').onclick=()=>{if(busy||gesture)return;modelUI();$('trainDialog').showModal();trainingPreview();trainCanvas.focus();};
 $('closeTrain').onclick=()=>{if(trainingGesture)return;settleTraining(1);$('trainDialog').close();};
 $('trainDialog').addEventListener('cancel',e=>{if(trainingGesture){e.preventDefault();return;}settleTraining(1);});
 $('acceptStroke').onclick=()=>settleTraining(1);$('rejectStroke').onclick=()=>settleTraining(-1);
+$('cancelStroke').onclick=cancelTrainingGesture;
 $('clearTraining').onclick=()=>{if(trainingGesture)return;settleTraining(1);trainingCtx.clearRect(0,0,800,360);trainingPreview();trainingStatus();};
 $('newModel').onclick=()=>{if(trainingGesture)return;if(studioModels.length>=32){trainingStatus('Limit 32 modeli.');return;}settleTraining(1);studioModels.push(StrokeModel.create('Mój model '+(studioModels.length+1)));modelIndex=studioModels.length-1;saveModels();modelUI();};
 $('renameModel').onclick=()=>{const name=$('modelName').value.trim();if(!name)return;currentModel().name=name.slice(0,60);saveModels();modelUI();};
@@ -45,7 +59,7 @@ $('modelFile').onchange=async e=>{const file=e.target.files[0];e.target.value=''
 function trainingPoint(e){const r=trainCanvas.getBoundingClientRect();return {x:Math.max(0,Math.min(800,(e.clientX-r.left)*800/r.width)),y:Math.max(0,Math.min(360,(e.clientY-r.top)*360/r.height))};}
 trainCanvas.onpointerdown=e=>{
  if(e.button!==0||trainingGesture)return;e.preventDefault();settleTraining(1);trainCanvas.focus();const p=trainingPoint(e);
- trainingGesture={id:e.pointerId,points:[p],before:trainingCtx.getImageData(0,0,800,360)};trainCanvas.setPointerCapture(e.pointerId);paintTraining([p],'#f0ece4');trainingPreview();
+ trainingGesture={id:e.pointerId,points:[p],before:trainingCtx.getImageData(0,0,800,360)};trainCanvas.setPointerCapture(e.pointerId);paintTraining([p],'#f0ece4');trainingPreview();trainingStatus();
 };
 function trainingMove(e){
  if(trainingGesture?.id!==e.pointerId)return;
@@ -58,13 +72,14 @@ function finishTraining(e,cancel=false){
  if(!cancel)trainingMove(e);const g=trainingGesture;trainingGesture=null;
  if(cancel){trainingCtx.putImageData(g.before,0,0);trainingPreview();trainingStatus('Anulowano pociągnięcie.');return;}
  const model=currentModel(),prediction=StrokeModel.predict(model,g.points);
- StrokeModel.observe(model,g.points);if(prediction)pendingTraining={model,prediction,source:g.points.map(p=>({...p})),attempt:0,anchor:[...prediction.path],rejected:[]};
+ const observed=StrokeModel.observe(model,g.points);if(prediction)pendingTraining={model,prediction,observed,before:g.before,source:g.points.map(p=>({...p})),attempt:0,anchor:[...prediction.path],rejected:[]};
  saveModels();trainingPreview();trainingStatus(prediction?'':'Ślad zbyt krótki — narysuj co najmniej 8 px.');
 }
 trainCanvas.onpointerup=e=>finishTraining(e);trainCanvas.onpointercancel=e=>finishTraining(e,true);trainCanvas.onlostpointercapture=e=>finishTraining(e,true);
 window.addEventListener('blur',()=>{if(trainingGesture)finishTraining({pointerId:trainingGesture.id},true);});
 $('trainDialog').addEventListener('keydown',e=>{
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;
+ if(e.key==='\\'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();cancelTrainingGesture();return;}
  if(e.key==='Backspace'){e.preventDefault();if(!trainingGesture)settleTraining(-1);}
 });
 // Use the editor's brush kernel and history transaction: one Undo removes both

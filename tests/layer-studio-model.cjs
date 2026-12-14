@@ -89,3 +89,13 @@ assert.ok(StrokeModel.predict(migratedV2,long));
 assert.throws(()=>StrokeModel.validate({...lengthsLoaded,examples:[{...lengthsLoaded.examples[0],length:-1}]}));
 assert.throws(()=>StrokeModel.validate({...lengthsLoaded,examples:[{...lengthsLoaded.examples[0],length:Infinity}]}));
 console.log('PASS length-specific learning and rejection, proportional continuation beyond 180px, arc length, JSON length persistence and backward compatibility');
+// Strong cancellation is one rejection with a larger penalty, even for a
+// previously highly-rated exact continuation.
+const strongModel=StrokeModel.create('Strong rejection'),strongPrediction=StrokeModel.predict(strongModel,points);
+for(let i=0;i<6;i++)StrokeModel.reward(strongModel,strongPrediction,1);
+assert.equal(strongModel.examples[0].score,20);
+StrokeModel.reward(strongModel,strongPrediction,-5);
+assert.equal(strongModel.examples[0].score,-20);assert.equal(strongModel.rejected,1);
+assert.deepEqual(StrokeModel.validate(JSON.parse(JSON.stringify(strongModel))),strongModel);
+assert.throws(()=>StrokeModel.reward(strongModel,strongPrediction,-2));
+console.log('PASS strong downscore floors the weight, counts one rejection and persists in JSON');
