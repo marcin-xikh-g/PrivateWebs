@@ -36,11 +36,15 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   assert.equal(await page.evaluate(()=>trainingDrawing.toDataURL()),inkBefore,'retries changed human ink or baked rejected variants');
   assert.equal(await page.$eval('#rejectStroke',e=>e.disabled),false);
   assert.ok(await page.$eval('#trainStatus',e=>e.textContent.includes('Wariant 21')));
+  assert.ok(await page.$eval('#trainStatus',e=>e.textContent.includes('duża różnorodność')));
   assert.deepEqual(await page.evaluate(()=>Array.from(trainingCtx.getImageData(80,93,1,1).data)),human);
   const acceptedPath=await page.evaluate(()=>pendingTraining.prediction.path);
   await page.click('#acceptStroke');assert.equal(await page.evaluate(()=>pendingTraining),null);
   assert.deepEqual(await page.evaluate(source=>StrokeModel.predict(currentModel(),JSON.parse(source)).path,inputBefore),acceptedPath);
-  await emitStroke(60,160);await emitStroke(60,240);
+  await emitStroke(60,160);
+  assert.equal(await page.evaluate(()=>pendingTraining.attempt),0,'new gesture inherited earlier exploration');
+  assert.ok(await page.$eval('#trainStatus',e=>e.textContent.includes('blisko gestu')));
+  await emitStroke(60,240);
   assert.equal(await page.evaluate(()=>currentModel().accepted),2);
   // Typing Backspace in the name field must not reject the pending proposal.
   await page.focus('#modelName');await page.keyboard.press('Backspace');assert.equal(await page.evaluate(()=>currentModel().rejected),20);

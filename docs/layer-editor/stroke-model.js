@@ -78,23 +78,47 @@ function penalty(model,d,path){
   for(const e of model.examples)if(e.score<0){const context=Math.exp(-contextCost(e,d)*2),similarity=Math.exp(-distance(path,pathOf(e))*300);result+=context*similarity*(-e.score)*.25;}
   return result;
 }
-// Deterministic low-discrepancy mutations continue exploring new lengths,
-// bend profiles and wave phases as the retry index grows. No finite preset loop.
-function mutate(path,index){
-  const fraction=n=>n-Math.floor(n),radius=Math.min(1,.08+Math.sqrt(index)*.075);
-  const rotation=(fraction(index*.61803398875)*2-1)*Math.PI*radius;
-  const scale=.35+fraction(index*.41421356237)*1.3;
-  const wave=(fraction(index*.73205080757)*2-1)*radius*.55;
-  const frequency=1+Math.floor(fraction(index*.2360679775)*3);
-  const result=[0,0];let heading=0;
+// Exploration depends only on rejections of THIS gesture, never global scores.
+// Early retries stay near its original path; continued rejection opens up
+// independent arcs, S curves, loops, hooks and waves with continuous parameters.
+function exploration(attempt){return 1-Math.exp(-Math.max(0,attempt)/18);}
+function mutate(path,index,attempt){
+  const fraction=n=>n-Math.floor(n),depth=exploration(attempt);
+  const rotation=(fraction(index*.61803398875)*2-1)*Math.PI*(.08+depth);
+  const turn=(fraction(index*.75487766625)*2-1)*Math.PI*(.15+depth*3);
+  const wave=(fraction(index*.73205080757)*2-1)*(.08+depth*2.8);
+  const frequency=1+fraction(index*.2360679775)*2.5*depth;
+  const family=attempt<5?0:index%6;
+  const baseLength=pathLength(path),f=fraction(index*.41421356237);
+  const length=clamp(baseLength*(.8+f*.4)*(1-depth)+(.1+f*1.4)*depth,.1,1.5);
+  const result=[0,0];
   for(let i=1;i<COUNT;i++){
+    const t=(i-1)/(COUNT-2),blend=t*t*(3-2*t);
     const dx=path[i*2]-path[(i-1)*2],dy=path[i*2+1]-path[(i-1)*2+1];
-    heading=Math.atan2(dy,dx)+rotation*i/(COUNT-1)+wave*Math.sin(i/(COUNT-1)*Math.PI*frequency);
-    const step=Math.hypot(dx,dy)*scale;
+    let heading;
+    if(family===0)heading=Math.atan2(dy,dx)+rotation*blend+wave*Math.sin(t*Math.PI*frequency);
+    else if(family===1)heading=turn*t+rotation*blend;
+    else if(family===2)heading=wave*Math.sin(t*Math.PI*2*frequency)+rotation*blend;
+    else if(family===3)heading=Math.sign(turn||1)*Math.PI*(.5+depth*2.5)*t+wave*Math.sin(t*Math.PI*2);
+    else if(family===4)heading=turn*Math.sin(t*Math.PI*.75)+rotation*blend;
+    else heading=wave*Math.tanh(3*Math.sin(t*Math.PI*2*frequency))+turn*t;
+    // Alternative profiles blend out of the original path as search broadens.
+    if(family)heading=Math.atan2(dy,dx)*(1-depth)+heading*depth;
+    const step=length/(COUNT-1);
     result.push(result.at(-2)+Math.cos(heading)*step,result.at(-1)+Math.sin(heading)*step);
   }
-  let length=0;for(let i=2;i<result.length;i+=2)length+=Math.hypot(result[i]-result[i-2],result[i+1]-result[i-1]);
-  const factor=clamp(length,.1,1.5)/Math.max(.00001,length);return result.map(n=>n*factor);
+  return result;
+}
+function novelty(path,rejected,anchor){
+  // Compare both the shape and its length so that search cannot get variety
+  // merely by shortening the same arc over and over.
+  const length=pathLength(path),shape=path.map(n=>n/length);
+  let nearest=Infinity;
+  for(const previous of [anchor,...rejected.slice(-48)]){
+    const otherLength=pathLength(previous),other=previous.map(n=>n/otherLength);
+    nearest=Math.min(nearest,Math.sqrt(distance(shape,other))+.2*Math.abs(Math.log(length/otherLength)));
+  }
+  return nearest;
 }
 function predict(model,points,search={}){
   const d=describe(points);if(!d)return null;
@@ -104,13 +128,16 @@ function predict(model,points,search={}){
   const ranked=candidates.map(c=>({...c,cost:c.cost+penalty(model,d,c.path)})).sort((a,b)=>a.cost-b.cost);
   let best=ranked.find(c=>!isRejected(c.path,rejected));
   if(attempt){
-    const anchor=search.anchor||ranked[0].path;
+    const anchor=search.anchor||ranked[0].path,depth=exploration(attempt);
     const variants=[];
-    for(let i=1;i<=12;i++){const path=mutate(anchor,(attempt-1)*12+i);if(!isRejected(path,rejected))variants.push({path,example:null,cost:.4+penalty(model,d,path)});}
+    for(let i=1;i<=28;i++){
+      const path=mutate(anchor,(attempt-1)*28+i,attempt);
+      if(!isRejected(path,rejected))variants.push({path,example:null,cost:.4+penalty(model,d,path)-depth*2*novelty(path,rejected,anchor)});
+    }
     variants.sort((a,b)=>a.cost-b.cost);
-    if(variants.length&&(!best||variants[0].cost<best.cost||attempt>ranked.length))best=variants[0];
+    if(variants.length&&(!best||variants[0].cost<best.cost||attempt>=4))best=variants[0];
   }
-  if(!best)best={path:mutate(patternPath(d),attempt*12+13),example:null};
+  if(!best)best={path:mutate(patternPath(d),attempt*28+29,attempt),example:null};
   const path=best.path,scale=d.length,c=Math.cos(d.heading),s=Math.sin(d.heading),end=points.at(-1);
   const generated=[];for(let i=0;i<path.length;i+=2)generated.push({x:end.x+(path[i]*c-path[i+1]*s)*scale,y:end.y+(path[i]*s+path[i+1]*c)*scale});
   const tail=generated.at(-1),prev=generated.at(-2);

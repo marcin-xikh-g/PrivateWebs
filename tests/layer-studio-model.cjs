@@ -99,3 +99,33 @@ assert.equal(strongModel.examples[0].score,-20);assert.equal(strongModel.rejecte
 assert.deepEqual(StrokeModel.validate(JSON.parse(JSON.stringify(strongModel))),strongModel);
 assert.throws(()=>StrokeModel.reward(strongModel,strongPrediction,-2));
 console.log('PASS strong downscore floors the weight, counts one rejection and persists in JSON');
+// Repeated rejection of one gesture must broaden actual geometry and length,
+// beyond merely assigning unique floating-point coordinates to similar arcs.
+for(const curved of [false,true]){
+ const input=Array.from({length:41},(_,i)=>({x:i*3,y:curved?30*Math.sin(i/40*Math.PI*2):0}));
+ const m=StrokeModel.create('Diversity'),search={attempt:0,rejected:[]};let p=StrokeModel.predict(m,input);search.anchor=p.path;
+ const proposals=[];
+ for(let attempt=1;attempt<=80;attempt++){
+  StrokeModel.reward(m,p,-1);search.rejected.push(p.path);search.attempt=attempt;
+  p=StrokeModel.predict(m,input,search);proposals.push(p);
+ }
+ const spread=list=>{
+  let sum=0,pairs=0;
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+   const a=list[i],b=list[j];sum+=Math.sqrt(a.path.reduce((n,x,k)=>n+(x/a.ratio-b.path[k]/b.ratio)**2,0)/a.path.length);pairs++;
+  }
+  return sum/pairs;
+ };
+ const early=proposals.slice(0,5),late=proposals.slice(40);
+ assert.ok(spread(late)>spread(early)*1.2,'late shapes insufficiently diverse: '+curved);
+ assert.ok(Math.max(...late.map(p=>p.ratio))/Math.min(...late.map(p=>p.ratio))>5,'late lengths insufficiently varied');
+ assert.ok(late.filter(p=>p.path.at(-2)<0).length>=5,'late search never explores returns');
+ assert.ok(late.some(p=>p.path.at(-1)>0)&&late.some(p=>p.path.at(-1)<0),'late search must explore both sides');
+ // A new gesture's search is local despite a high global rejection count.
+ const freshInput=input.map(p=>({x:p.x+15,y:p.y+20}));
+ const fresh=StrokeModel.predict(m,freshInput),withoutHistory=StrokeModel.predict(m,freshInput,{attempt:0,rejected:[],anchor:proposals.at(-1).path});
+ assert.deepEqual(fresh.path,withoutHistory.path);
+ StrokeModel.reward(m,p,1);
+ assert.deepEqual(StrokeModel.predict(StrokeModel.validate(JSON.parse(JSON.stringify(m))),input).path,p.path,'broad variant failed to learn');
+}
+console.log('PASS repeated rejection broadens shape/length/direction for one gesture; fresh search resets and broad variants remain learnable');
