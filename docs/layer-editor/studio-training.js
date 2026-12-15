@@ -116,7 +116,7 @@ function cancelTrainingGesture(){
 }
 function changeModel(value){if(trainingGesture)return;settleTraining(1);modelIndex=Number(value);saveModels();modelUI();}
 $('trainModel').onchange=e=>changeModel(e.target.value);$('assistModel').onchange=e=>changeModel(e.target.value);
-$('train').onclick=()=>{if(busy||gesture||!modelsReady)return;modelUI();$('trainDialog').showModal();trainingPreview();trainCanvas.focus();scheduleNeuralTraining(currentModel());};
+$('train').onclick=()=>{if(busy||gesture||!modelsReady)return;modelUI();$('trainDialog').showModal();trainingPreview();refreshTrainingMode();scheduleNeuralTraining(currentModel());};
 $('closeTrain').onclick=()=>{if(trainingGesture)return;settleTraining(1);$('trainDialog').close();};
 $('trainDialog').addEventListener('cancel',e=>{if(trainingGesture){e.preventDefault();return;}settleTraining(1);});
 $('acceptStroke').onclick=()=>settleTraining(1);$('rejectStroke').onclick=()=>settleTraining(-1);
@@ -154,6 +154,7 @@ function finishTraining(e,cancel=false){
 trainCanvas.onpointerup=e=>finishTraining(e);trainCanvas.onpointercancel=e=>finishTraining(e,true);trainCanvas.onlostpointercapture=e=>finishTraining(e,true);
 window.addEventListener('blur',()=>{if(trainingGesture)finishTraining({pointerId:trainingGesture.id},true);});
 $('trainDialog').addEventListener('keydown',e=>{
+ if($('trainMode').value!=='gesture')return;
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;
  if(e.key==='\\'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();cancelTrainingGesture();return;}
  if(e.key==='Backspace'){e.preventDefault();if(!trainingGesture)settleTraining(-1);}
