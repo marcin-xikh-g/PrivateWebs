@@ -79,3 +79,47 @@ try{
 const loop=C.describe(figure8).normalized.flatMap(p=>[p.x,p.y]);
 assert.ok(C.describe(C.fromFlat(C.strokePath(loop,1))).intersections>=1,'coherent decoder erased the figure-eight crossing');
 console.log('PASS coherent brush trajectories across noisy weights, smooth source junctions, no critic-only amplification, and preserved loop crossing');
+// Sharp turns must be represented explicitly rather than removed by smoothing.
+const elbow=[{x:0,y:0},{x:120,y:0},{x:120,y:120}];
+const stairs=[{x:0,y:0},{x:80,y:0},{x:80,y:80},{x:160,y:80},{x:160,y:160}];
+const acute=[{x:0,y:0},{x:100,y:0},{x:40,y:60}];
+assert.equal(C.describe(elbow).corners.length,1);
+assert.ok(Math.abs(C.describe(elbow).corners[0].turn-Math.PI/2)<1e-10);
+assert.equal(C.describe(stairs).corners.length,3);
+assert.equal(C.describe(acute).corners.length,1);
+assert.equal(C.describe(C.resample(elbow).points).corners.length,1,'corner lost in the saved 64-point gesture');
+assert.equal(C.describe(circle).corners.length,0,'smooth circle misclassified as a corner');
+assert.equal(C.describe(source).corners.length,0,'smooth wave misclassified as angular');
+const jitter=Array.from({length:64},(_,i)=>({x:i*3,y:i%2?.6:-.6}));
+assert.equal(C.describe(jitter).corners.length,0,'dense pointer jitter classified as deliberate corners');
+try{
+ for(const input of [elbow,stairs,acute])for(let seed=1;seed<=6;seed++){
+  const m=P.ensure(StrokeModel.create('Angular'));m.neural=C.create(seed);m.neural.generator.steps=1000;
+  Math.random=seeded(seed);const out=P.predict(m,input),corners=C.describe(out.points).corners;
+  assert.equal(corners.length,C.describe(input).corners.length,'proposal rounded away a deliberate corner');
+  assert.ok(corners.every(p=>Math.abs(p.turn)>.9),'proposal has no visibly sharp turn');
+  assert.deepEqual(out.points[0],input.at(-1));
+  const stepLengths=out.points.slice(1).map((p,i)=>Math.hypot(p.x-out.points[i].x,p.y-out.points[i].y));
+  assert.ok(Math.max(...stepLengths)/Math.min(...stepLengths)<1.00001,'angular stroke has disconnected/scattered steps');
+ }
+ // An accepted angular gesture remains a style source after it leaves recent
+ // history and after a .gestj round trip, using its full stored input features.
+ const m=P.ensure(StrokeModel.create('Angular style')),o=P.observe(m,elbow);
+ Math.random=seeded(2);P.reward(m,P.predict(m,elbow),1,o.record);m.training.recent=[];m.examples=[];
+ const loaded=P.validate(JSON.parse(JSON.stringify(P.serialize(m))));
+ Math.random=()=>0;
+ assert.ok(C.describe(P.predict(loaded,[{x:0,y:0},{x:140,y:0}]).points).corners.length>=1,'learned angular style was lost from the library');
+}finally{Math.random=originalRandom;}
+console.log('PASS explicit sharp corners, stair/acute patterns, smooth-curve and jitter discrimination, and angular style across .gestj');
+// A mixed gesture keeps curvature between its explicit sharp vertices.
+const mixedGesture=Array.from({length:101},(_,i)=>({x:100*Math.sin(i/100*Math.PI/2),y:100*(1-Math.cos(i/100*Math.PI/2))}));mixedGesture.push({x:200,y:100});
+assert.equal(C.describe(mixedGesture).corners.length,1);
+try{
+ const m=P.ensure(StrokeModel.create('Curves and corners'));m.neural=C.create(17);Math.random=seeded(17);
+ const out=P.predict(m,mixedGesture),detected=C.describe(out.points).corners;
+ assert.equal(detected.length,1);
+ const h=out.points.slice(1).map((p,i)=>Math.atan2(p.y-out.points[i].y,p.x-out.points[i].x));
+ const away=h.slice(1).reduce((sum,a,i)=>Math.abs((i+1)/63-detected[0].at)>.06?sum+Math.abs(Math.atan2(Math.sin(a-h[i]),Math.cos(a-h[i]))):sum,0);
+ assert.ok(away>.2,'angular decoder flattened the curved portions of a mixed gesture');
+}finally{Math.random=originalRandom;}
+console.log('PASS mixed curved/angular gesture retains its curves and sharp corner');

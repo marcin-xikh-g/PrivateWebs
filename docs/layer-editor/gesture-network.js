@@ -16,6 +16,33 @@ function createGestureNetwork(){
   const on=(p,q,r)=>Math.abs(cross(p,q,r))<1e-10&&r.x>=Math.min(p.x,q.x)-1e-10&&r.x<=Math.max(p.x,q.x)+1e-10&&r.y>=Math.min(p.y,q.y)-1e-10&&r.y<=Math.max(p.y,q.y)+1e-10;
   return (cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)||on(a,b,c)||on(a,b,d)||on(c,d,a)||on(c,d,b);
  }
+ function detectCorners(points,headings){
+  const turns=headings.map((h,i)=>i?wrap(h-headings[i-1]):0),groups=[];
+  // A corner concentrates its turn into a few samples, with stable legs on
+  // both sides. A rounded bend or dense alternating noise fails these tests.
+  for(let i=1;i<turns.length;i++)if(Math.abs(turns[i])>=.2){
+   const last=groups.at(-1);
+   if(last&&i-last.end<=2&&Math.sign(turns[i])===last.sign)last.end=i;
+   else groups.push({start:i,end:i,sign:Math.sign(turns[i])});
+  }
+  const result=[];
+  for(const g of groups){
+   let a=g.start,b=g.end;
+   while(a>1&&b-a<4&&turns[a-1]*g.sign>.06)a--;
+   while(b<turns.length-1&&b-a<4&&turns[b+1]*g.sign>.06)b++;
+   if(a<3||b+3>=points.length||b-a>4)continue;
+   const straight=(from,to)=>{let length=0;for(let i=from+1;i<=to;i++)length+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);return Math.hypot(points[to].x-points[from].x,points[to].y-points[from].y)/Math.max(1e-12,length);};
+   if(straight(a-3,a)<.995||straight(b,b+3)<.995)continue;
+   const incoming=Math.atan2(points[a].y-points[a-3].y,points[a].x-points[a-3].x),outgoing=Math.atan2(points[b+3].y-points[b].y,points[b+3].x-points[b].x),turn=wrap(outgoing-incoming);
+   const peak=Math.max(...turns.slice(a,b+1).map(Math.abs));
+   if(Math.abs(turn)<.4||peak/Math.abs(turn)<.32)continue;
+   let center=0,weight=0;for(let i=a;i<=b;i++){center+=i*Math.abs(turns[i]);weight+=Math.abs(turns[i]);}
+   const at=center/weight/(points.length-1);
+   if(result.some(p=>Math.abs(p.at-at)<.055))continue;
+   result.push({at,turn,strength:peak});
+  }
+  return result;
+ }
  function describe(points){
   const r=resample(points);if(!r)return null;
   const h=r.points.slice(1).map((p,i)=>Math.atan2(p.y-r.points[i].y,p.x-r.points[i].x)),heading=h.at(-1),cs=Math.cos(heading),sn=Math.sin(heading),origin=r.points[0];
@@ -29,7 +56,13 @@ function createGestureNetwork(){
   const features=[];for(let i=0;i<POINTS;i++){const a=i?h[i-1]-heading:h[0]-heading,t=i>1?wrap(h[i-1]-h[i-2])/Math.PI:0;features.push(normalized[i].x,normalized[i].y,Math.cos(a),Math.sin(a),t,Math.min(1,hits[i]/4),i/(POINTS-1));}
   const chord=Math.hypot(normalized.at(-1).x,normalized.at(-1).y);
   const summary=[clamp(Math.log1p(r.length)/10,0,2),chord,clamp(turn/(Math.PI*6),-1,1),Math.min(1,absoluteTurn/(Math.PI*6)),Math.min(1,intersections/16),clamp(area,-1,1),normalized.at(-1).x,normalized.at(-1).y];
-  return {...r,heading,normalized,features,summary,intersections};
+  const corners=detectCorners(r.points,h);
+  if(corners.length){
+   const bounds=[0,...corners.map(p=>Math.round(p.at*(POINTS-1))),POINTS-1];let arc=0,chords=0;
+   for(let j=1;j<bounds.length;j++){const a=bounds[j-1],b=bounds[j];chords+=Math.hypot(r.points[b].x-r.points[a].x,r.points[b].y-r.points[a].y);for(let i=a+1;i<=b;i++)arc+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);}
+   const bend=clamp((arc-chords)/Math.max(1e-12,arc)*8,0,1);for(const corner of corners)corner.bend=bend;
+  }
+  return {...r,heading,normalized,features,summary,intersections,corners};
  }
  function context(d,style,recent){
   const out=[...d.features,...d.summary];const count=style.count||0;
@@ -102,7 +135,31 @@ function createGestureNetwork(){
   }
   return out;
  }
- function generate(neural,ctx,noise){return strokePath([0,0,...Array.from(forward(neural.generator,[...ctx,...noise]).output,v=>v*1.5)]);}
+ function angularPath(path,corners,targetLength,variation={}){
+  const guide=strokePath(path,targetLength),desired=length(guide),step=desired/(POINTS-1),program=[];
+  for(const corner of [...corners].sort((a,b)=>(b.strength||Math.abs(b.turn))-(a.strength||Math.abs(a.turn))).slice(0,6)){
+   const index=clamp(Math.round((corner.at+(variation.shift||0))*(POINTS-1)),5,POINTS-6);
+   if(program.some(p=>Math.abs(p.index-index)<5))continue;
+   program.push({index,turn:clamp(corner.turn*(variation.scale||1),-2.9,2.9)});
+  }
+  program.sort((a,b)=>a.index-b.index);
+  const ps=fromFlat(guide),headings=ps.slice(1).map((p,i)=>Math.atan2(p.y-ps[i].y,p.x-ps[i].x));
+  const curvature=Math.max(0,...corners.map(p=>p.bend||0));
+  const curveWeight=.06+.94*clamp((curvature-.08)*2.5,0,1);
+  const out=[0,0];let heading=0,lastCorner=0,next=0;
+  for(let i=1;i<POINTS;i++){
+   if(next<program.length&&i===program[next].index+1){heading+=program[next++].turn;lastCorner=i-1;}
+   else if(i>1){
+    // Curved sections may continue bending between hard vertices. Keep a
+    // small stable neighborhood around a vertex so its angle stays sharp.
+    const room=Math.min(i-1-lastCorner,(program[next]?.index??POINTS-1)-(i-1)),taper=clamp((room-3)/3,0,1);
+    heading+=wrap(headings[i-1]-headings[i-2])*curveWeight*taper;
+   }
+   out.push(out.at(-2)+Math.cos(heading)*step,out.at(-1)+Math.sin(heading)*step);
+  }
+  return out;
+ }
+ function generate(neural,ctx,noise,corners=[]){const raw=[0,0,...Array.from(forward(neural.generator,[...ctx,...noise]).output,v=>v*1.5)];return corners.length?angularPath(raw,corners):strokePath(raw);}
  function candidateSummary(path){const d=describe(fromFlat(path));return d?d.summary:new Array(8).fill(0);}
  function criticInput(ctx,path){return [...ctx,...path.slice(2).map(n=>n/1.5),...candidateSummary(path)];}
  function score(neural,ctx,path){return forward(neural.critic,criticInput(ctx,path),true).output[0];}
@@ -127,7 +184,7 @@ function createGestureNetwork(){
    out[key]={sizes:[...sizes],steps:v.steps,weights:read(v.weights),velocity:read(v.velocity)};
   }return out;
  }
- return {POINTS,CONTEXT,NOISE,GEN,CRITIC,PARAMETERS:parameterCount(GEN)+parameterCount(CRITIC),resample,describe,fromFlat,context,create,forward,step,length,normalizePath,strokePath,generate,score,train,pack,validate};
+ return {POINTS,CONTEXT,NOISE,GEN,CRITIC,PARAMETERS:parameterCount(GEN)+parameterCount(CRITIC),resample,describe,fromFlat,context,create,forward,step,length,normalizePath,strokePath,angularPath,generate,score,train,pack,validate};
 }
 globalThis.createGestureNetwork=createGestureNetwork;
 globalThis.GestureNetwork=createGestureNetwork();

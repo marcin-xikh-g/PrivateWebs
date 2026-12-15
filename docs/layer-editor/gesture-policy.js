@@ -2,6 +2,7 @@
 (function(root){
  'use strict';const C=GestureNetwork,MAX_REPLAY=128;
  const numeric=(n,a,b)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
+ const cornerCache=new WeakMap();
  function points(path){return C.fromFlat(path);}
  function describeLegacy(e){if(!e.shape)return null;return C.describe(points(e.shape).map(p=>({x:p.x*(e.length||100),y:p.y*(e.length||100)})));}
  function addStyle(style,summary){style.count++;for(let i=0;i<8;i++){style.sum[i]+=summary[i];style.squares[i]+=summary[i]**2;}}
@@ -19,22 +20,37 @@
  function observe(model,source){return {legacy:StrokeModel.observe(model,source),record:record(model,source)};}
  function legacyPath(path){const r=C.resample(points(path),17);return r.points.flatMap(p=>[p.x,p.y]);}
  function rotate(path,angle){const c=Math.cos(angle),s=Math.sin(angle);return points(path).flatMap(p=>[p.x*c-p.y*s,p.x*s+p.y*c]);}
+ function cornerStyles(model){
+  const last=model.examples.at(-1),recent=model.training.recent.at(-1),cached=cornerCache.get(model);
+  if(cached&&cached.last===last&&cached.recent===recent&&cached.accepted===model.accepted&&cached.rejected===model.rejected)return cached.profiles;
+  const profiles=[],add=(source,minimum=.4)=>{const d=C.describe(source),corners=d?.corners.filter(p=>Math.abs(p.turn)>=minimum);if(corners?.length)profiles.push(corners);};
+  for(const r of model.training.recent.slice().reverse())add(points(r.source));
+  for(const r of model.training.replay.slice().reverse())if(r.reward>0&&profiles.length<16)add(Array.from({length:64},(_,i)=>({x:r.context[i*7],y:r.context[i*7+1]})));
+  // Old 17-point polylines approximate curves with straight segments. Only
+  // their stronger corners are reliable evidence for an angular style.
+  for(const e of model.examples.filter(e=>e.score>0).slice().reverse())if(profiles.length<24){if(e.shape)add(points(e.shape),.95);if(e.path)add(points(e.path),.95);}
+  cornerCache.set(model,{last,recent,accepted:model.accepted,rejected:model.rejected,profiles});return profiles;
+ }
  function predict(model,source,search={}){
   ensure(model);const d=C.describe(source);if(!d||d.length<8)return null;
   const old=StrokeModel.describe(source),rotation=old.heading-d.heading;
   const geoSearch={...search,rejected:(search.rejected||[]).map(p=>legacyPath(rotate(p,-rotation)))};if(search.anchor)geoSearch.anchor=legacyPath(rotate(search.anchor,-rotation));
   const base=StrokeModel.predict(model,source,geoSearch);if(!base)return null;
   const ctx=search.context||C.context(d,model.training.style,model.training.recent),neural=network(model);
+  const styles=d.corners.length?[]:cornerStyles(model);
   const basePath=C.strokePath(rotate(base.path,rotation),C.length(base.path)),candidates=[];
   for(let i=0;i<4;i++){
-   const noise=Array.from({length:C.NOISE},()=>Math.random()*2-1),generated=C.generate(neural,ctx,noise);
+   const corners=d.corners.length?d.corners:(styles.length&&i%2===0?styles[(i+(search.attempt||0))%styles.length]:[]);
+   const noise=Array.from({length:C.NOISE},()=>Math.random()*2-1),generated=C.generate(neural,ctx,noise,corners);
    // Critic-only negative batches must not amplify an untrained generator.
    const strength=.08+Math.min(.52,neural.generator.steps/300*.52);
    let mixed=basePath.map((n,j)=>n*(1-strength)+generated[j]*strength);
    // Latent noise also perturbs a smooth curve while the network warms up.
    mixed=mixed.map((n,j)=>{if(j<2)return 0;const t=Math.floor(j/2)/63;return n+Math.sin(t*Math.PI)*(j%2?noise[0]:noise[1])*.025;});
    const desiredLength=C.length(basePath)*(1-strength)+C.length(generated)*strength;
-   const path=C.strokePath(mixed,desiredLength);
+   const breadth=1-Math.exp(-(search.attempt||0)/18),mirror=breadth>.35&&noise[4]<-.3?-1:1;
+   const variation={shift:noise[2]*(.035+breadth*.14),scale:(1+noise[3]*(.12+breadth*.35))*mirror};
+   const path=corners.length?C.angularPath(mixed,corners,desiredLength,variation):C.strokePath(mixed,desiredLength);
    const repetition=(search.rejected||[]).some(p=>p.length===path.length&&p.reduce((s,n,j)=>s+(n-path[j])**2,0)/path.length<.00002);
    if(!repetition)candidates.push({path,noise,score:neural.critic.steps?C.score(neural,ctx,path):.5});
   }

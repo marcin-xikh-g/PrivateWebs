@@ -155,6 +155,19 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   assert.equal(await page.evaluate(()=>currentModel().training.pendingRatings),3);
   assert.equal(await page.evaluate(()=>GestureNetwork.PARAMETERS),484799);
   assert.ok(await page.$eval('#modelFile',e=>e.accept.includes('.gestj')));
+  // Deliberate corners must survive the actual training UI, repeated rejection
+  // and a neural checkpoint loaded from .gestj.
+  await page.setViewport({width:1440,height:1000});await page.click('#train');await page.click('#clearTraining');
+  await page.evaluate(()=>{
+   const c=$('trainCanvas'),r=c.getBoundingClientRect(),capture=c.setPointerCapture;c.setPointerCapture=()=>{};
+   const points=[{x:250,y:100},{x:400,y:100},{x:400,y:200}];
+   try{points.forEach((p,i)=>c.dispatchEvent(new PointerEvent(i===0?'pointerdown':i===2?'pointerup':'pointermove',{bubbles:true,pointerId:91,button:0,clientX:r.left+p.x*r.width/800,clientY:r.top+p.y*r.height/360})));}finally{c.setPointerCapture=capture;}
+  });
+  assert.equal(await page.evaluate(()=>GestureNetwork.describe(pendingTraining.source).corners.length),1);
+  assert.equal(await page.evaluate(()=>GestureNetwork.describe(pendingTraining.prediction.points).corners.length),1);
+  if(process.env.TEST_CORNER_SCREENSHOT)await page.screenshot({path:process.env.TEST_CORNER_SCREENSHOT});
+  for(let i=0;i<5;i++){await page.keyboard.press('Backspace');assert.equal(await page.evaluate(()=>GestureNetwork.describe(pendingTraining.prediction.points).corners.length),1);}
+  await page.click('#acceptStroke');await page.evaluate(()=>finishModelTraining(currentModel()));
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   console.log('PASS training +/−, strong cancellation by key/button/live pointer, JSON import/export and validation, persistence, assisted brush undo/redo and selection, fullscreen tooltip toggle, mobile, offline');
  }finally{await browser.close();console.log('Closed owned test browser and automation session. PID:',pid);}
