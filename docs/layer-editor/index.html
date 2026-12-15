@@ -92,7 +92,7 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <dialog id="newDialog"><form id="newForm"><h2>Nowy dokument</h2><label>Szerokość <input id="newW" type="number" min="1" max="4096" value="1024" required> px</label><label>Wysokość <input id="newH" type="number" min="1" max="4096" value="768" required> px</label><p class="muted">Nowy dokument zastąpi bieżący. Zapisz projekt, jeśli chcesz go zachować.</p><div class="inline"><button type="button" id="cancelNew">Anuluj</button><button class="primary">Utwórz</button></div></form></dialog>
 <dialog id="trainDialog" aria-labelledby="trainTitle">
 <h2 id="trainTitle">Train</h2>
-<label>Tryb treningu <select id="trainMode"><option value="gesture">Kontynuacja pędzla</option><option value="sigil">Sigil Train</option></select></label>
+<label>Tryb treningu <select id="trainMode"><option value="gesture">Kontynuacja pędzla</option><option value="sigil">Sigil Train · lewy / prawy</option><option value="wiggle">Wiggle Train</option></select></label>
 <div id="gestureTrainingPane">
 <p>ML · 487 871 parametrów · generator 6 warstw + sieć oceniająca · 64 punkty · styl biblioteki + 5 ostatnich gestów.</p>
 <p>Narysuj pociągnięcie. Model analizuje cały przebieg i długość gestu, a potem proponuje niebieską kontynuację. Długości śladu i końcówki w pikselach znajdziesz pod płótnem. <strong>Backspace</strong> daje −1 i tworzy inny wariant tego samego śladu. Kolejne odrzucenia poszerzają różnorodność dla tego gestu; nowy gest rozpoczyna własne poszukiwanie. <strong>\</strong> daje mocną ocenę −5 i anuluje cały bieżący gest. Następny ślad lub „Akceptuj” daje +1 i zapamiętuje wybraną kontynuację. Samo czekanie nie zatwierdza propozycji.</p>
@@ -105,13 +105,14 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <input id="modelFile" type="file" accept=".gestj,.json,application/json" hidden>
 </div>
 <div id="sigilTrainingPane" hidden>
-<p>Narysuj sigil z kilku linii, potem zaakceptuj całość. Model uczy się kształtu, proporcji i układu pociągnięć. Pierwsza linia wyznacza grupę: pobliskie linie są jasne, odległe i pomijane — szare. Akceptacja narysowanej grupy uczy kolejnego przykładu stylu.</p>
+<p id="sigilTrainIntro"></p>
 <div class="train-toolbar"><label>Model <select id="sigilTrainModel"></select></label><button id="newSigilModel">Nowy model</button><input id="sigilModelName" maxlength="60" aria-label="Nazwa modelu sigila"><button id="renameSigilModel">Zmień nazwę</button></div>
 <div class="train-toolbar"><label>Interpretacja <select id="sigilTrainStrategy"></select></label><span id="sigilStrategyHelp" class="muted"></span></div>
+<div id="sigilRegionControls" class="train-toolbar"><span>Rysuj w regionie:</span><button id="sigilLeftRegion" aria-pressed="true">Lewy</button><button id="sigilRightRegion" aria-pressed="false">Prawy</button></div>
 <canvas id="sigilCanvas" width="800" height="360" tabindex="0" aria-label="Narysuj wiele pobliskich linii tworzących jeden sigil"></canvas>
 <div id="sigilStatus" role="status" aria-live="polite"></div>
 <div class="train-toolbar"><button id="acceptSigil" class="primary">Akceptuj sigil i ucz</button><button id="undoSigil">Cofnij linię (Backspace)</button><button id="cancelSigilTrial" hidden>Anuluj próbę −5 (\)</button><button id="clearSigil">Wyczyść płótno</button></div>
-<p>Po akceptacji zobaczysz próbę: biały gest pochodzi z Twojego sigila, niebieskie linie dorysowuje model, zachowując liczbę pociągnięć. Backspace daje −1 i tworzy inny wariant. „Akceptuj próbę” lub rozpoczęcie nowego rysunku daje +1; \ daje −5 i usuwa próbę. Nowy rysunek zastępuje cały podgląd.</p>
+<p id="sigilTrainInstructions"></p>
 <p>Na pędzlu zaznacz „Sigil”. Pobliskie gesty rozwijają wzór, a odległy gest zaczyna nowy sigil. Kropka na istniejącej linii nie zostawia śladu — wywołuje kolejny element. Modele uczą się lokalnie; .siglj zawiera JSON z przykładami, strategią, ocenami oraz liczbą nauczonych sigili i gestów.</p>
 <div class="train-toolbar"><button id="exportSigilModel">↓ Eksport modelu .siglj</button><button id="importSigilModel">↑ Import .siglj / JSON</button><span class="spacer"></span><button id="closeSigilTrain" class="primary">Gotowe</button></div>
 <input id="sigilModelFile" type="file" accept=".siglj,.json,application/json" hidden>

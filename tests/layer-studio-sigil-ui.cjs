@@ -17,7 +17,7 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
    try{points.forEach((p,i)=>c.dispatchEvent(new PointerEvent(i===0?'pointerdown':i===points.length-1?(cancel?'pointercancel':'pointerup'):'pointermove',{bubbles:true,pointerId:77,button:0,clientX:r.left+p.x*r.width/width,clientY:r.top+p.y*r.height/height})));}finally{c.setPointerCapture=capture;}
   },{id,points,cancel});
   const shapes=[[{x:100,y:90},{x:200,y:90}],[{x:150,y:60},{x:150,y:150}],[{x:110,y:130},{x:140,y:155},{x:180,y:125}],[{x:100,y:170},{x:200,y:170}]];
-  await page.click('#train');await page.select('#trainMode','sigil');
+  await page.click('#train');await page.select('#trainMode','wiggle');
   assert.equal(await page.$eval('#gestureTrainingPane',el=>el.hidden),true);
   await page.click('#newSigilModel');await page.$eval('#sigilModelName',el=>el.value='Runes');await page.click('#renameSigilModel');
   // Real mouse input exercises capture and completion as well as synthetic paths.
@@ -47,7 +47,34 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   assert.equal(await page.evaluate(()=>sigilDraft.length),1,'cancelled stroke was learned');
   await page.keyboard.press('Backspace');assert.equal(await page.evaluate(()=>sigilDraft.length),0);
   await page.select('#trainMode','gesture');assert.equal(await page.$eval('#sigilTrainingPane',e=>e.hidden),true);
-  await page.select('#trainMode','sigil');
+  await page.select('#trainMode','wiggle');
+  // The preserved single-canvas workflow and split workflow keep their own ink.
+  const wiggleIndex=await page.evaluate(()=>sigilModelIndex);await emit('sigilCanvas',shapes[0]);
+  const wiggleInk=await page.evaluate(()=>JSON.stringify(sigilDraft));
+  await page.select('#trainMode','sigil');assert.equal(await page.$eval('#sigilRegionControls',el=>el.hidden),false);assert.equal(await page.evaluate(()=>sigilDraft.length),0);
+  await page.click('#newSigilModel');
+  for(const s of shapes.slice(0,3))await emit('sigilCanvas',s);
+  const leftOriginal=await page.evaluate(()=>JSON.stringify(sigilDraft));
+  await page.click('#acceptSigil');
+  assert.deepEqual(await page.evaluate(()=>({side:sigilTrial.side,count:sigilTrial.count,paths:sigilTrial.paths.length,source:sigilRegions[0].reference.paths.length})),{side:1,count:3,paths:3,source:3});
+  assert.ok(await page.evaluate(()=>JSON.parse(JSON.stringify(sigilRegions[0].reference.paths)).some(s=>JSON.stringify(s)===JSON.stringify(sigilTrial.seed))));
+  const regionHash=side=>page.evaluate(side=>Array.from(sigilCtx.getImageData(side*400,28,400,332).data).reduce((sum,n,i)=>(sum+n*(i%101+1))%1000000007,0),side);
+  const leftHash=await regionHash(0);assert.ok(await regionHash(1));
+  if(process.env.TEST_SIGIL_SPLIT_SCREENSHOT)await page.screenshot({path:process.env.TEST_SIGIL_SPLIT_SCREENSHOT});
+  for(let i=0;i<3;i++){await page.keyboard.press('Backspace');assert.equal(await regionHash(0),leftHash);assert.equal(await page.evaluate(()=>sigilTrial.paths.length),3);}
+  assert.equal(await page.evaluate(()=>JSON.stringify(sigilRegions[0].reference.paths)),leftOriginal);
+  await page.select('#trainMode','wiggle');assert.equal(await page.$eval('#sigilRegionControls',e=>e.hidden),true);assert.equal(await page.evaluate(()=>JSON.stringify(sigilDraft)),wiggleInk);assert.equal(await page.evaluate(()=>sigilTrial),null);
+  await page.select('#trainMode','sigil');assert.equal(await page.evaluate(()=>sigilTrial.attempt),3);assert.equal(await regionHash(0),leftHash);
+  // Draw on the right, replacing its trial; the next proposal must land left.
+  for(const s of shapes.slice(0,3))await emit('sigilCanvas',s.map(p=>({x:p.x+400,y:p.y})));
+  assert.equal(await page.evaluate(()=>sigilSide),1);assert.equal(await page.evaluate(()=>sigilTrial),null);assert.equal(await page.evaluate(()=>sigilDraft.length),3);assert.equal(await regionHash(0),leftHash);
+  await page.click('#acceptSigil');assert.equal(await page.evaluate(()=>sigilTrial.side),0);assert.equal(await page.evaluate(()=>sigilTrial.count),3);
+  const rightHash=await regionHash(1);await page.keyboard.press('Backspace');assert.equal(await regionHash(1),rightHash);
+  await page.keyboard.press('\\');assert.equal(await page.evaluate(()=>sigilTrial),null);assert.equal(await regionHash(1),rightHash);
+  // Crossing the divider cannot move a captured stroke into the other region.
+  await emit('sigilCanvas',[{x:50,y:200},{x:450,y:210},{x:700,y:230}]);assert.equal(await page.evaluate(()=>sigilSide),0);assert.ok(await page.evaluate(()=>sigilDraft[0].every(p=>p.x<=396)));assert.equal(await regionHash(1),rightHash);
+  await page.click('#clearSigil');assert.equal(await page.evaluate(()=>sigilDraft.length),0);assert.equal(await regionHash(1),rightHash);
+  await page.select('#trainMode','wiggle');assert.equal(await page.evaluate(()=>JSON.stringify(sigilDraft)),wiggleInk);await page.select('#sigilTrainModel',String(wiggleIndex));await page.click('#clearSigil');
   await page.evaluate(()=>{window.savedSigil=null;window.download=(blob,name)=>{window.savedSigil={blob,name};};});
   await page.click('#exportSigilModel');await page.waitForFunction(()=>window.savedSigil);
   const exported=await page.evaluate(async()=>({name:savedSigil.name,model:JSON.parse(await savedSigil.blob.text())}));
@@ -88,7 +115,7 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   await page.evaluate(()=>{newDocument(1024,768);selection={x:95,y:80,w:110,h:20};});
   await emit('canvas',shapes[0]);assert.equal(await hasInk(150,75),false,'generated stroke escaped selection');assert.ok(await hasInk(150,85));
   await page.evaluate(()=>{newDocument(1024,768);selected().locked=true;});await emit('canvas',shapes[0]);assert.equal(await page.evaluate(()=>history.length),0);
-  await page.setViewport({width:430,height:860,isMobile:true,hasTouch:true});await page.click('#train');await page.select('#trainMode','sigil');
+  await page.setViewport({width:430,height:860,isMobile:true,hasTouch:true});await page.click('#train');await page.select('#trainMode','wiggle');
   assert.ok(await page.$eval('#sigilCanvas',e=>e.getBoundingClientRect().width<430));
   await page.$eval('#sigilCanvas',c=>c.scrollIntoView({block:'center'}));
   const touchRect=await page.$eval('#sigilCanvas',c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
@@ -97,6 +124,11 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:touchRect.x+200*touchRect.w/800,y:touchRect.y+90*touchRect.h/360,id:1}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   assert.equal(await page.evaluate(()=>sigilDraft.length),1,'native tablet touch did not draw a sigil stroke');
+  await page.select('#trainMode','sigil');await page.$eval('#sigilCanvas',c=>c.scrollIntoView({block:'center'}));
+  const splitRect=await page.$eval('#sigilCanvas',c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:splitRect.x+500*splitRect.w/800,y:splitRect.y+90*splitRect.h/360,id:2}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:splitRect.x+600*splitRect.w/800,y:splitRect.y+90*splitRect.h/360,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await page.evaluate(()=>sigilSide),1);assert.equal(await page.evaluate(()=>sigilDraft.length),1,'native tablet touch did not select/draw in the right region');
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   console.log('PASS Sigil UI: strategies, counted trials, evolving retries, cancel/new draft, ratings, .siglj persistence, dot trigger without ink/history pollution, older/raster sigils, undo/redo, selection, locked layer, native tablet and offline.');
  }finally{await browser.close();console.log('Closed owned automation browser.');}
