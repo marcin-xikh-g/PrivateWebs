@@ -68,7 +68,7 @@
   const points=world(sample[index],session.frame);session.used.push(index);session.strokes.push(points);return points;
  }
  function validate(raw){
-  const fail=()=>{throw Error('Nieprawidłowy model Sigil .gestj.');};
+  const fail=()=>{throw Error('Nieprawidłowy model Sigil .siglj.');};
   if(!raw||raw.kind!=='layer-studio-sigil'||raw.version!==1||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>60||!Array.isArray(raw.sigils)||raw.sigils.length>MAX_SIGILS)fail();
   const sigils=raw.sigils.map(sample=>{if(!Array.isArray(sample)||sample.length<2||sample.length>MAX_STROKES)fail();return sample.map(stroke=>{if(!Array.isArray(stroke)||stroke.length<2||stroke.length>MAX_POINTS)fail();const points=stroke.map(p=>{if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.x)>100||Math.abs(p.y)>100)fail();return {x:p.x,y:p.y};});if(!GestureNetwork.resample(points))fail();return points;});});
   if(pointCount(sigils)>POINT_BUDGET)fail();

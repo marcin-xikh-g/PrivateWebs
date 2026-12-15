@@ -20,7 +20,7 @@ function sigilUI(){
 function saveSigilModels(){
  if(!sigilModelsReady)return sigilSavePromise;
  sigilDirty=true;if(sigilWriting)return sigilSavePromise;sigilWriting=true;
- sigilSavePromise=(async()=>{try{do{sigilDirty=false;await GestureStorage.write({models:sigilModels,active:sigilModelIndex},'sigils');}while(sigilDirty);sigilNotice='';}catch{sigilNotice='Nie udało się zapisać modeli w przeglądarce. Pobierz kopię .gestj.';}finally{sigilWriting=false;sigilStatus();}})();return sigilSavePromise;
+ sigilSavePromise=(async()=>{try{do{sigilDirty=false;await GestureStorage.write({models:sigilModels,active:sigilModelIndex},'sigils');}while(sigilDirty);sigilNotice='';}catch{sigilNotice='Nie udało się zapisać modeli w przeglądarce. Pobierz kopię .siglj.';}finally{sigilWriting=false;sigilStatus();}})();return sigilSavePromise;
 }
 const sigilModelsLoaded=(async()=>{
  try{const saved=await GestureStorage.read('sigils');if(saved){if(!Array.isArray(saved.models)||!saved.models.length||saved.models.length>32)throw Error('Nieprawidłowa biblioteka.');sigilModels=saved.models.map(SigilModel.validate);sigilModelIndex=Number.isInteger(saved.active)?Math.max(0,Math.min(saved.active,sigilModels.length-1)):0;}}
@@ -74,12 +74,12 @@ sigilCanvas.onpointermove=moveSigil;sigilCanvas.onpointerup=e=>finishSigil(e);si
 window.addEventListener('blur',()=>{if(sigilDrawing)finishSigil({pointerId:sigilDrawing.id},true);});
 $('exportSigilModel').onclick=async()=>{
  if(sigilDrawing||!sigilModelsReady)return;const model=SigilModel.validate(currentSigilModel());
- await saveSigilModels();download(new Blob([JSON.stringify(model)],{type:'application/json'}),'layer-studio-sigil.gestj');sigilStatus('Zapisano model .gestj. Niezatwierdzony szkic pozostaje na płótnie.');
+ await saveSigilModels();download(new Blob([JSON.stringify(model)],{type:'application/json'}),'layer-studio-sigil.siglj');sigilStatus('Zapisano model .siglj. Niezatwierdzony szkic pozostaje na płótnie.');
 };
 $('importSigilModel').onclick=()=>{if(!sigilDrawing)$('sigilModelFile').click();};
 $('sigilModelFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
- try{if(file.size>32*1024*1024)throw Error('Maksymalny rozmiar to 32 MB.');const model=SigilModel.validate(JSON.parse(await file.text()));if(sigilDrawing)throw Error('Zakończ pociągnięcie przed importem.');if(sigilModels.length>=32)throw Error('Limit 32 modeli.');sigilModels.push(model);sigilModelIndex=sigilModels.length-1;sigilSession=null;await saveSigilModels();sigilUI();sigilStatus('Zaimportowano model Sigil .gestj.');}
+ try{if(file.size>32*1024*1024)throw Error('Maksymalny rozmiar to 32 MB.');const model=SigilModel.validate(JSON.parse(await file.text()));if(sigilDrawing)throw Error('Zakończ pociągnięcie przed importem.');if(sigilModels.length>=32)throw Error('Limit 32 modeli.');sigilModels.push(model);sigilModelIndex=sigilModels.length-1;sigilSession=null;await saveSigilModels();sigilUI();sigilStatus('Zaimportowano model Sigil .siglj.');}
  catch(error){sigilStatus('Błąd importu: '+error.message);}
 };
 // Reuse the brush kernel and its single history transaction, including clipping.

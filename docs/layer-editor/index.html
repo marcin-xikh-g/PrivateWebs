@@ -109,9 +109,9 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <canvas id="sigilCanvas" width="800" height="360" tabindex="0" aria-label="Narysuj wiele pobliskich linii tworzących jeden sigil"></canvas>
 <div id="sigilStatus" role="status" aria-live="polite"></div>
 <div class="train-toolbar"><button id="acceptSigil" class="primary">Akceptuj sigil i ucz</button><button id="undoSigil">Cofnij linię (Backspace)</button><button id="clearSigil">Wyczyść płótno</button></div>
-<p>Na pędzlu zaznacz „Sigil”. Każdy Twój pobliski gest dodaje jeden brakujący element wyuczonego wzoru. Odległy gest zaczyna nowy sigil. Modele uczą się lokalnie z zaakceptowanych grup; .gestj zawiera JSON z przykładami i liczbą nauczonych sigili oraz gestów.</p>
-<div class="train-toolbar"><button id="exportSigilModel">↓ Eksport modelu .gestj</button><button id="importSigilModel">↑ Import .gestj / JSON</button><span class="spacer"></span><button id="closeSigilTrain" class="primary">Gotowe</button></div>
-<input id="sigilModelFile" type="file" accept=".gestj,.json,application/json" hidden>
+<p>Na pędzlu zaznacz „Sigil”. Każdy Twój pobliski gest dodaje jeden brakujący element wyuczonego wzoru. Odległy gest zaczyna nowy sigil. Modele uczą się lokalnie z zaakceptowanych grup; .siglj zawiera JSON z przykładami i liczbą nauczonych sigili oraz gestów.</p>
+<div class="train-toolbar"><button id="exportSigilModel">↓ Eksport modelu .siglj</button><button id="importSigilModel">↑ Import .siglj / JSON</button><span class="spacer"></span><button id="closeSigilTrain" class="primary">Gotowe</button></div>
+<input id="sigilModelFile" type="file" accept=".siglj,.json,application/json" hidden>
 </div>
 </dialog><div id="studioTooltip" role="tooltip" hidden></div>
 <script src="stroke-models.js"></script>
