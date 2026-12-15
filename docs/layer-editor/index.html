@@ -52,6 +52,7 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <label>Krycie <input id="brushOpacity" type="range" min="1" max="100" value="100"><span id="brushPct">100%</span></label>
 <label><input type="checkbox" id="assist"> Kontynuacja modelu</label><label>Model <select id="assistModel" aria-label="Model kontynuacji"></select></label>
 <label><input type="checkbox" id="sigilAssist"> Sigil</label><label>Model sigila <select id="sigilBrushModel" aria-label="Model sigila"></select></label>
+<label>Interpretacja sigila <select id="sigilBrushStrategy" aria-label="Strategia interpretacji sigila"></select></label>
 <label><input type="checkbox" id="pixel"> Pixel art</label>
 <label><input type="checkbox" id="filled"> Wypełniony kształt</label>
 </div></section>
@@ -104,12 +105,14 @@ body{overflow:hidden}.app{height:100dvh;min-height:0;display:grid;grid-template-
 <input id="modelFile" type="file" accept=".gestj,.json,application/json" hidden>
 </div>
 <div id="sigilTrainingPane" hidden>
-<p>Narysuj sigil z kilku linii, potem zaakceptuj całość. Model uczy się kształtu, proporcji i układu pociągnięć. Pierwsza linia wyznacza grupę: pobliskie linie są jasne, odległe i pomijane — szare. Każda akceptacja uczy kolejnego przykładu stylu.</p>
+<p>Narysuj sigil z kilku linii, potem zaakceptuj całość. Model uczy się kształtu, proporcji i układu pociągnięć. Pierwsza linia wyznacza grupę: pobliskie linie są jasne, odległe i pomijane — szare. Akceptacja narysowanej grupy uczy kolejnego przykładu stylu.</p>
 <div class="train-toolbar"><label>Model <select id="sigilTrainModel"></select></label><button id="newSigilModel">Nowy model</button><input id="sigilModelName" maxlength="60" aria-label="Nazwa modelu sigila"><button id="renameSigilModel">Zmień nazwę</button></div>
+<div class="train-toolbar"><label>Interpretacja <select id="sigilTrainStrategy"></select></label><span id="sigilStrategyHelp" class="muted"></span></div>
 <canvas id="sigilCanvas" width="800" height="360" tabindex="0" aria-label="Narysuj wiele pobliskich linii tworzących jeden sigil"></canvas>
 <div id="sigilStatus" role="status" aria-live="polite"></div>
-<div class="train-toolbar"><button id="acceptSigil" class="primary">Akceptuj sigil i ucz</button><button id="undoSigil">Cofnij linię (Backspace)</button><button id="clearSigil">Wyczyść płótno</button></div>
-<p>Na pędzlu zaznacz „Sigil”. Każdy Twój pobliski gest dodaje jeden brakujący element wyuczonego wzoru. Odległy gest zaczyna nowy sigil. Modele uczą się lokalnie z zaakceptowanych grup; .siglj zawiera JSON z przykładami i liczbą nauczonych sigili oraz gestów.</p>
+<div class="train-toolbar"><button id="acceptSigil" class="primary">Akceptuj sigil i ucz</button><button id="undoSigil">Cofnij linię (Backspace)</button><button id="cancelSigilTrial" hidden>Anuluj próbę −5 (\)</button><button id="clearSigil">Wyczyść płótno</button></div>
+<p>Po akceptacji zobaczysz próbę: biały gest pochodzi z Twojego sigila, niebieskie linie dorysowuje model, zachowując liczbę pociągnięć. Backspace daje −1 i tworzy inny wariant. „Akceptuj próbę” lub rozpoczęcie nowego rysunku daje +1; \ daje −5 i usuwa próbę. Nowy rysunek zastępuje cały podgląd.</p>
+<p>Na pędzlu zaznacz „Sigil”. Pobliskie gesty rozwijają wzór, a odległy gest zaczyna nowy sigil. Kropka na istniejącej linii nie zostawia śladu — wywołuje kolejny element. Modele uczą się lokalnie; .siglj zawiera JSON z przykładami, strategią, ocenami oraz liczbą nauczonych sigili i gestów.</p>
 <div class="train-toolbar"><button id="exportSigilModel">↓ Eksport modelu .siglj</button><button id="importSigilModel">↑ Import .siglj / JSON</button><span class="spacer"></span><button id="closeSigilTrain" class="primary">Gotowe</button></div>
 <input id="sigilModelFile" type="file" accept=".siglj,.json,application/json" hidden>
 </div>
@@ -242,7 +245,7 @@ if(cancel){if(g.tool==='select'){selection=g.previous;schedule(null,true);}else 
 if(g.tool==='select'){schedule(null,true);return;}
 if(g.tool==='move'&&g.layer.x===g.ox&&g.layer.y===g.oy){schedule();return;}
 if(['line','rect','ellipse'].includes(g.tool)){const c=writable(g.layer);c.save();clip(c,g.layer);c.globalAlpha=g.opacity;drawShape(c,g,g.last,g.layer.x,g.layer.y);c.restore();schedule(strokeBounds(g.start,g.last,g),true);}
-if(g.tool==='brush'&&g.points){if($('sigilAssist').checked)applySigilStroke(g);else if($('assist').checked)applyModelStroke(g);}
+if(g.tool==='brush'&&g.points){if($('sigilAssist').checked){if(applySigilStroke(g)===false)return;}else if($('assist').checked)applyModelStroke(g);}
 history.push(g.before);trim(history);future=[];historyUI();
 schedule(null,false,true);}
 view.addEventListener('pointerup',e=>{if(gesture&&gesture.pointerId===e.pointerId){advance(e);endGesture();}});
