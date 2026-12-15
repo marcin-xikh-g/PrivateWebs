@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 require('../docs/layer-editor/stroke-model.js');require('../docs/layer-editor/gesture-network.js');require('../docs/layer-editor/gesture-policy.js');
 const C=GestureNetwork,P=GesturePolicy;
-assert.equal(C.PARAMETERS,484799);assert.equal(C.GEN.length-1,6);
+assert.equal(C.PARAMETERS,487871);assert.equal(C.GEN.length-1,6);
 const source=Array.from({length:81},(_,i)=>({x:i*2,y:15*Math.sin(i/80*Math.PI*2)}));
 const figure8=Array.from({length:257},(_,i)=>{const t=(i+.3)/256*Math.PI*2;return {x:100*Math.sin(t),y:70*Math.sin(t*2)};});
 const d=C.describe(figure8);assert.equal(d.points.length,64);assert.ok(d.intersections>=1);assert.equal(C.describe(source.map(p=>({x:p.x,y:0}))).intersections,0);
@@ -31,7 +31,7 @@ const invalid=structuredClone(packed);invalid.training.replay[0].context[0]=NaN;
 for(let i=0;i<7;i++){const o=P.observe(model,source.map(q=>({x:q.x+i,y:q.y+i})));const x=P.predict(model,source);P.reward(model,x,1,o.record);}
 assert.equal(model.training.recent.length,5);
 const migrated=P.validate({format:'LayerStudioStrokeModel',version:2,name:'Old',accepted:14,rejected:414,examples:[]});assert.equal(migrated.statistics.gesturesTrained,0);assert.equal(migrated.accepted,14);
-console.log('PASS 484799 real parameters, 64-point curves/intersections, five-rating batches, hidden-layer learning, diverse output, recent-five context, JSON weights/data/counters and validation');
+console.log('PASS 487871 real parameters, 64-point curves/intersections, five-rating batches, hidden-layer learning, diverse output, recent-five context, JSON weights/data/counters and validation');
 // A busy worker must not pull future, not-yet-batched positive ratings into an
 // earlier batch merely because the user has already entered more feedback.
 const queued=P.ensure(StrokeModel.create('Queue'));
@@ -123,3 +123,58 @@ try{
  assert.ok(away>.2,'angular decoder flattened the curved portions of a mixed gesture');
 }finally{Math.random=originalRandom;}
 console.log('PASS mixed curved/angular gesture retains its curves and sharp corner');
+// Relations use the source's entire spatial layout, not merely its ending
+// point/direction or the continuation viewed in isolation.
+const bodyA=[{x:0,y:100},{x:0,y:0},{x:100,y:0}],bodyB=[{x:0,y:-100},{x:0,y:0},{x:100,y:0}];
+const emptyStyle={count:0,sum:new Array(8).fill(0),squares:new Array(8).fill(0)};
+const ctxA=C.context(C.describe(bodyA),emptyStyle,[]),ctxB=C.context(C.describe(bodyB),emptyStyle,[]);
+const tail=C.normalizePath([0,0,.1,0,.1,.5,-.5,.5]);
+// Keep the exact relative endpoint at the first source's start for this probe.
+const closingTail=[0,0,...C.resample(C.fromFlat([0,0,.1,0,.1,.5,-.5,.5]),64).points.slice(1).flatMap(p=>[p.x,p.y])];
+const relA=C.relationFeatures(ctxA,closingTail),relB=C.relationFeatures(ctxB,closingTail);
+assert.equal(relA.length,16);assert.ok(relA.every(Number.isFinite));
+assert.ok(relA[9]<1e-8&&relB[9]>.4,'source-start relationship ignored');
+assert.ok(relA[14]>0&&relB[14]<0,'closure gain ignored earlier source geometry');
+assert.ok(relA[8]>relB[8],'source-tail intersection was not counted');
+assert.equal(C.criticInput(ctxA,closingTail).length,662);
+// Old neural weights migrate without changing their predictions: new relation
+// columns start at zero and the generator/momentum remain byte-for-byte intact.
+const original=C.create(91),oldCritic={sizes:[646,192,96,1],steps:7};
+for(const key of ['weights','velocity']){
+ const values=original.critic[key],old=new Float32Array(142849),oldEnd=647*192,newEnd=663*192;
+ for(let j=0;j<192;j++){old.set(values.subarray(j*663,j*663+646),j*647);old[j*647+646]=values[j*663+662];}old.set(values.subarray(newEnd),oldEnd);oldCritic[key]=old;
+}
+const oldNetwork={...original,version:1,critic:oldCritic},oldScore=C.forward(oldCritic,C.criticInput(ctxA,closingTail).slice(0,646),true).output[0];
+const expanded=C.validate(C.pack(oldNetwork));
+assert.equal(expanded.version,2);assert.equal(expanded.critic.sizes[0],662);
+assert.deepEqual(expanded.generator.weights,original.generator.weights);assert.equal(C.score(expanded,ctxA,closingTail),oldScore);
+for(let j=0;j<192;j++)assert.ok(expanded.critic.weights.slice(j*663+646,j*663+662).every(n=>n===0));
+const fittingRows=[{context:ctxA,path:closingTail,noise:new Array(16).fill(0),reward:1},{context:ctxB,path:closingTail,noise:new Array(16).fill(0),reward:-5}];
+C.train(expanded,fittingRows,12);
+assert.ok(expanded.critic.weights.slice(646,662).some(n=>Math.abs(n)>1e-8),'new source-relation weights did not learn');
+assert.ok(C.score(expanded,ctxA,closingTail)>C.score(expanded,ctxB,closingTail),'critic failed to learn source-specific preference');
+const halfCircle=Array.from({length:129},(_,i)=>({x:100*Math.sin(i/128*Math.PI),y:100*(1-Math.cos(i/128*Math.PI))}));
+const arcDescriptor=C.describe(halfCircle),arc=C.arcGuide(arcDescriptor,.5),closure=C.arcGuide(arcDescriptor,.5,true);
+assert.ok(arc&&closure);assert.ok(C.length(closure.path)<1.5);
+assert.equal(C.arcGuide(C.describe(elbow),.5,true),null,'angular source forced into a circle');
+assert.equal(C.arcGuide(C.describe(source),.5,true),null,'unrelated wave forced into a circle');
+try{
+ const m=P.ensure(StrokeModel.create('Whole gesture'));m.neural=C.create(91);Math.random=()=>0;
+ const out=P.predict(m,halfCircle);
+ assert.equal(out.sourceKind,'source-loop');
+ assert.ok(Math.hypot(out.points.at(-1).x-halfCircle[0].x,out.points.at(-1).y-halfCircle[0].y)<1e-6,'continuation did not close the originating arc');
+ assert.deepEqual(out.points[0],halfCircle.at(-1));
+ const retried=P.predict(m,halfCircle,{attempt:1,anchor:out.path,rejected:[out.path]});
+ assert.notDeepEqual(retried.path,out.path,'rejected source-aware closure was proposed again');
+}finally{Math.random=originalRandom;}
+console.log('PASS source+tail relations, source-specific learned scoring, lossless old-weight expansion, arc continuation/closure and rejection');
+// Relating a continuation to its source must not erase the learned library
+// style: angular variants remain available alongside circular completion.
+try{
+ const m=P.ensure(StrokeModel.create('Source and library style'));m.neural=C.create(71);
+ const o=P.observe(m,elbow);Math.random=seeded(71);P.reward(m,P.predict(m,elbow),1,o.record);m.training.recent=[];m.examples=[];
+ let calls=0;Math.random=()=>++calls===65?.8:.5;
+ const out=P.predict(m,halfCircle);
+ assert.equal(out.sourceKind,'ml');assert.ok(C.describe(out.points).corners.length>0,'source guide erased the learned angular style');
+}finally{Math.random=originalRandom;}
+console.log('PASS source conditioning preserves learned library-style alternatives');

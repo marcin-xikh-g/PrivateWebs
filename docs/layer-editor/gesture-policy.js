@@ -37,8 +37,21 @@
   const geoSearch={...search,rejected:(search.rejected||[]).map(p=>legacyPath(rotate(p,-rotation)))};if(search.anchor)geoSearch.anchor=legacyPath(rotate(search.anchor,-rotation));
   const base=StrokeModel.predict(model,source,geoSearch);if(!base)return null;
   const ctx=search.context||C.context(d,model.training.style,model.training.recent),neural=network(model);
+  const geometric=C.strokePath(rotate(base.path,rotation),C.length(base.path)),arc=C.arcGuide(d,C.length(geometric)),closing=C.arcGuide(d,C.length(geometric),true);
   const styles=d.corners.length?[]:cornerStyles(model);
-  const basePath=C.strokePath(rotate(base.path,rotation),C.length(base.path)),candidates=[];
+  const basePath=arc?C.strokePath(arc.path,C.length(arc.path)):geometric,candidates=[];
+  const addCandidate=(path,noise,kind='ml',bonus=0)=>{
+   const repetition=(search.rejected||[]).some(p=>p.length===path.length&&p.reduce((s,n,j)=>s+(n-path[j])**2,0)/path.length<.00002);
+   if(repetition)return;
+   const relations=C.relationFeatures(ctx,path),learned=neural.critic.steps?C.score(neural,ctx,path,relations):.5;
+   // The learner can favor crossings and returns. This small prior only
+   // discourages accidental tracing over the original line while warming up.
+   const overlap=(d.intersections ? .04 : .12)*relations[12];
+   const closure=relations[9]<.015&&relations[14]>.15 ? .08 : 0;
+   candidates.push({path,noise,kind,relations,score:learned+bonus+closure-overlap});
+  };
+  if(closing)addCandidate(closing.path,new Array(C.NOISE).fill(0),closing.kind,closing.confidence*.18);
+  if(arc)addCandidate(arc.path,new Array(C.NOISE).fill(0),arc.kind,arc.confidence*.08);
   for(let i=0;i<4;i++){
    const corners=d.corners.length?d.corners:(styles.length&&i%2===0?styles[(i+(search.attempt||0))%styles.length]:[]);
    const noise=Array.from({length:C.NOISE},()=>Math.random()*2-1),generated=C.generate(neural,ctx,noise,corners);
@@ -51,8 +64,7 @@
    const breadth=1-Math.exp(-(search.attempt||0)/18),mirror=breadth>.35&&noise[4]<-.3?-1:1;
    const variation={shift:noise[2]*(.035+breadth*.14),scale:(1+noise[3]*(.12+breadth*.35))*mirror};
    const path=corners.length?C.angularPath(mixed,corners,desiredLength,variation):C.strokePath(mixed,desiredLength);
-   const repetition=(search.rejected||[]).some(p=>p.length===path.length&&p.reduce((s,n,j)=>s+(n-path[j])**2,0)/path.length<.00002);
-   if(!repetition)candidates.push({path,noise,score:neural.critic.steps?C.score(neural,ctx,path):.5});
+   addCandidate(path,noise);
   }
   if(!candidates.length)candidates.push({path:basePath,noise:new Array(C.NOISE).fill(0),score:.5});
   // Sampling, rather than a fixed argmax, keeps similar gestures varied.
@@ -62,7 +74,7 @@
   const generated=points(path).map(p=>({x:end.x+(p.x*cs-p.y*sn)*d.length,y:end.y+(p.x*sn+p.y*cs)*d.length}));
   const lp=legacyPath(rotate(path,-rotation)),tail=points(lp).slice(-2),turn=Math.atan2(tail[1].y-tail[0].y,tail[1].x-tail[0].x);
   const legacy={...base,path:lp,turn,ratio:Math.max(.1,Math.min(1.5,C.length(lp)))};
-  return {...base,points:generated,path,continuationLength:C.length(path)*d.length,ratio:C.length(path),legacy,context:ctx,noise:chosen.noise,descriptor:d,source:d.points.flatMap(p=>[p.x,p.y]),score:chosen.score};
+  return {...base,points:generated,path,continuationLength:C.length(path)*d.length,ratio:C.length(path),legacy,context:ctx,noise:chosen.noise,descriptor:d,source:d.points.flatMap(p=>[p.x,p.y]),score:chosen.score,sourceKind:chosen.kind||'ml',relations:chosen.relations||C.relationFeatures(ctx,path)};
  }
  function reward(model,prediction,value,gestureRecord){
   ensure(model);StrokeModel.reward(model,prediction.legacy||prediction,value);

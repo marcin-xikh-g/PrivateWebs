@@ -1,7 +1,7 @@
 ﻿/* Dependency-free neural kernel; serialized into a local worker for training. */
 function createGestureNetwork(){
  'use strict';
- const POINTS=64,CONTEXT=512,NOISE=16,GEN=[528,320,256,192,128,64,126],CRITIC=[646,192,96,1];
+ const POINTS=64,CONTEXT=512,NOISE=16,GEN=[528,320,256,192,128,64,126],OLD_CRITIC=[646,192,96,1],CRITIC=[662,192,96,1];
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const wrap=n=>Math.atan2(Math.sin(n),Math.cos(n));
  function resample(points,count=POINTS){
@@ -78,7 +78,7 @@ function createGestureNetwork(){
   for(let l=1;l<sizes.length;l++){const scale=Math.sqrt(6/(sizes[l-1]+sizes[l]));for(let j=0;j<sizes[l];j++){for(let k=0;k<sizes[l-1];k++)weights[at++]=(random()*2-1)*scale;weights[at++]=0;}}
   return {sizes:[...sizes],weights,velocity,steps:0};
  }
- function create(seed=7841){return {version:1,generator:makeNet(GEN,seed),critic:makeNet(CRITIC,seed+57),batches:0,bootstrap:false};}
+ function create(seed=7841){return {version:2,generator:makeNet(GEN,seed),critic:makeNet(CRITIC,seed+57),batches:0,bootstrap:false};}
  function forward(net,input,critic=false){
   const values=[Float32Array.from(input)];let offset=0;
   for(let l=1;l<net.sizes.length;l++){
@@ -161,8 +161,53 @@ function createGestureNetwork(){
  }
  function generate(neural,ctx,noise,corners=[]){const raw=[0,0,...Array.from(forward(neural.generator,[...ctx,...noise]).output,v=>v*1.5)];return corners.length?angularPath(raw,corners):strokePath(raw);}
  function candidateSummary(path){const d=describe(fromFlat(path));return d?d.summary:new Array(8).fill(0);}
- function criticInput(ctx,path){return [...ctx,...path.slice(2).map(n=>n/1.5),...candidateSummary(path)];}
- function score(neural,ctx,path){return forward(neural.critic,criticInput(ctx,path),true).output[0];}
+ function sourceFromContext(ctx){return Array.from({length:POINTS},(_,i)=>({x:ctx[i*7],y:ctx[i*7+1]}));}
+ function joinedGesture(ctx,path){const source=sourceFromContext(ctx),end=source.at(-1),tail=fromFlat(path).map(p=>({x:end.x+p.x,y:end.y+p.y}));return {source,tail,whole:[...source,...tail.slice(1)]};}
+ function relationFeatures(ctx,path){
+  const {source,tail,whole}=joinedGesture(ctx,path),joined=describe(whole),start=source[0],end=tail.at(-1),junction=source.at(-1);let crossings=0,near=0,retraced=0,samples=0;
+  const nearest=p=>{
+   let best=Infinity,index=0;
+   for(let j=1;j<source.length;j++){const a=source[j-1],b=source[j],x=b.x-a.x,y=b.y-a.y,t=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/Math.max(1e-12,x*x+y*y),0,1),d=(p.x-a.x-t*x)**2+(p.y-a.y-t*y)**2;if(d<best){best=d;index=j;}}
+   return {distance:Math.sqrt(best),index};
+  };
+  for(let i=1;i<tail.length;i++)for(let j=1;j<source.length;j++){
+   if(i===1&&j===source.length-1)continue;
+   if(crosses(tail[i-1],tail[i],source[j-1],source[j]))crossings++;
+  }
+  for(let i=8;i<tail.length;i+=4){
+   const hit=nearest(tail[i]);samples++;
+   if(hit.distance<.025){near++;const a=source[hit.index-1],b=source[hit.index],dx=tail[i].x-tail[i-1].x,dy=tail[i].y-tail[i-1].y,sx=b.x-a.x,sy=b.y-a.y,alignment=Math.abs(dx*sx+dy*sy)/Math.max(1e-12,Math.hypot(dx,dy)*Math.hypot(sx,sy));if(alignment>.92)retraced++;}
+  }
+  const endDistance=Math.hypot(end.x-start.x,end.y-start.y),sourceGap=Math.hypot(junction.x-start.x,junction.y-start.y),first=tail[1],previous=source.at(-2),last=tail.at(-2),dx=end.x-last.x,dy=end.y-last.y,tx=start.x-end.x,ty=start.y-end.y;
+  const angle=wrap(Math.atan2(first.y-junction.y,first.x-junction.x)-Math.atan2(junction.y-previous.y,junction.x-previous.x))/Math.PI;
+  const approach=endDistance<1e-6?1:clamp((dx*tx+dy*ty)/Math.max(1e-12,Math.hypot(dx,dy)*endDistance),-1,1);
+  return [...(joined?.summary||new Array(8).fill(0)),Math.min(1,crossings/8),Math.min(1,endDistance/2),Math.min(1,nearest(end).distance/2),near/Math.max(1,samples),retraced/Math.max(1,samples),angle,clamp(sourceGap-endDistance,-1,1),approach];
+ }
+ function criticInput(ctx,path,relations=relationFeatures(ctx,path)){return [...ctx,...path.slice(2).map(n=>n/1.5),...candidateSummary(path),...relations];}
+ function arcGuide(d,wantedLength=.5,close=false){
+  if(d.corners.length)return null;
+  const source=d.normalized,mean=source.reduce((a,p)=>({x:a.x+p.x/source.length,y:a.y+p.y/source.length}),{x:0,y:0}),matrix=Array.from({length:3},()=>new Array(4).fill(0));
+  for(const p of source){const x=p.x-mean.x,y=p.y-mean.y,row=[2*x,2*y,1],target=x*x+y*y;for(let i=0;i<3;i++){for(let j=0;j<3;j++)matrix[i][j]+=row[i]*row[j];matrix[i][3]+=row[i]*target;}}
+  for(let k=0;k<3;k++){
+   let pivot=k;for(let i=k+1;i<3;i++)if(Math.abs(matrix[i][k])>Math.abs(matrix[pivot][k]))pivot=i;
+   if(Math.abs(matrix[pivot][k])<1e-10)return null;[matrix[k],matrix[pivot]]=[matrix[pivot],matrix[k]];
+   const value=matrix[k][k];for(let j=k;j<4;j++)matrix[k][j]/=value;
+   for(let i=0;i<3;i++)if(i!==k){const f=matrix[i][k];for(let j=k;j<4;j++)matrix[i][j]-=f*matrix[k][j];}
+  }
+  const center={x:matrix[0][3]+mean.x,y:matrix[1][3]+mean.y},radius=Math.sqrt(Math.max(0,matrix[2][3]+matrix[0][3]**2+matrix[1][3]**2));
+  if(!Number.isFinite(radius)||radius<.05||radius>3)return null;
+  const error=Math.sqrt(source.reduce((s,p)=>s+(Math.hypot(p.x-center.x,p.y-center.y)-radius)**2,0)/source.length)/radius;
+  let observed=0;for(let i=1;i<source.length;i++)observed+=wrap(Math.atan2(source[i].y-center.y,source[i].x-center.x)-Math.atan2(source[i-1].y-center.y,source[i-1].x-center.x));
+  if(error>.045||Math.abs(observed)<Math.PI/3||Math.abs(observed)>Math.PI*2-.08)return null;
+  const direction=Math.sign(observed),remaining=Math.PI*2-Math.abs(observed),sweep=direction*(close?remaining:clamp(wantedLength,.1,1.5)/radius),end=source.at(-1),start=source[0],angle=Math.atan2(end.y-center.y,end.x-center.x),initial={x:center.x+radius*Math.cos(angle),y:center.y+radius*Math.sin(angle)};
+  if(close&&(remaining*radius<.02||remaining*radius>1.48))return null;
+  const path=[];for(let i=0;i<POINTS;i++){const a=angle+sweep*i/(POINTS-1);path.push(center.x+radius*Math.cos(a)-initial.x,center.y+radius*Math.sin(a)-initial.y);}
+  if(close){const dx=start.x-end.x-path.at(-2),dy=start.y-end.y-path.at(-1);for(let i=1;i<POINTS;i++){const t=i/(POINTS-1),s=t*t*(3-2*t);path[i*2]+=dx*s;path[i*2+1]+=dy*s;}}
+  path[0]=path[1]=0;path[2]=Math.hypot(path[2],path[3]);path[3]=0;
+  if(length(path)>1.501||length(path)<.01)return null;
+  return {path,kind:close?'source-loop':'source-arc',confidence:1-error/.045};
+ }
+ function score(neural,ctx,path,relations){return forward(neural.critic,criticInput(ctx,path,relations),true).output[0];}
  function train(neural,rows,epochs=3){
   let generatorLoss=0,criticLoss=0,g=0,c=0;
   for(let epoch=0;epoch<epochs;epoch++)for(const row of rows){
@@ -176,15 +221,21 @@ function createGestureNetwork(){
  function fromBase64(string,count){if(typeof string!=='string'||string.length!==4*Math.ceil(count*4/3))throw Error('Nieprawidłowy rozmiar wag.');const raw=atob(string);if(raw.length!==count*4)throw Error('Nieprawidłowe wagi.');const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),view=new DataView(bytes.buffer),out=new Float32Array(count);for(let i=0;i<count;i++){const n=view.getFloat32(i*4,true);if(!Number.isFinite(n)||Math.abs(n)>1e6)throw Error('Nieprawidłowa wartość wagi.');out[i]=n;}return out;}
  function pack(neural){return {...neural,encoding:'float32-le-base64',generator:{...neural.generator,weights:toBase64(neural.generator.weights),velocity:toBase64(neural.generator.velocity)},critic:{...neural.critic,weights:toBase64(neural.critic.weights),velocity:toBase64(neural.critic.velocity)}};}
  function validate(value){
-  if(!value||value.version!==1||!Number.isSafeInteger(value.batches)||value.batches<0||typeof value.bootstrap!=='boolean')throw Error('Nieprawidłowa sieć.');
-  const out={version:1,batches:value.batches,bootstrap:value.bootstrap};
-  for(const [key,sizes]of [['generator',GEN],['critic',CRITIC]]){
+  if(!value||![1,2].includes(value.version)||!Number.isSafeInteger(value.batches)||value.batches<0||typeof value.bootstrap!=='boolean')throw Error('Nieprawidłowa sieć.');
+  const out={version:2,batches:value.batches,bootstrap:value.bootstrap};
+  for(const [key,sizes]of [['generator',GEN],['critic',value.version===1?OLD_CRITIC:CRITIC]]){
    const v=value[key],count=parameterCount(sizes);if(!v||JSON.stringify(v.sizes)!==JSON.stringify(sizes)||!Number.isSafeInteger(v.steps)||v.steps<0)throw Error('Nieprawidłowa architektura sieci.');
    const read=x=>{if(typeof x==='string')return fromBase64(x,count);if(!(x instanceof Float32Array)||x.length!==count||!x.every(n=>Number.isFinite(n)&&Math.abs(n)<1e6))throw Error('Nieprawidłowe wagi sieci.');return new Float32Array(x);};
    out[key]={sizes:[...sizes],steps:v.steps,weights:read(v.weights),velocity:read(v.velocity)};
-  }return out;
+  }
+  if(value.version===1){
+   const old=out.critic,n=CRITIC[0],m=CRITIC[1],oldN=OLD_CRITIC[0],oldEnd=(oldN+1)*m,newEnd=(n+1)*m;
+   for(const key of ['weights','velocity']){const next=new Float32Array(parameterCount(CRITIC));for(let j=0;j<m;j++){next.set(old[key].subarray(j*(oldN+1),j*(oldN+1)+oldN),j*(n+1));next[j*(n+1)+n]=old[key][j*(oldN+1)+oldN];}next.set(old[key].subarray(oldEnd),newEnd);old[key]=next;}
+   old.sizes=[...CRITIC];
+  }
+  return out;
  }
- return {POINTS,CONTEXT,NOISE,GEN,CRITIC,PARAMETERS:parameterCount(GEN)+parameterCount(CRITIC),resample,describe,fromFlat,context,create,forward,step,length,normalizePath,strokePath,angularPath,generate,score,train,pack,validate};
+ return {POINTS,CONTEXT,NOISE,GEN,CRITIC,PARAMETERS:parameterCount(GEN)+parameterCount(CRITIC),resample,describe,fromFlat,context,create,forward,step,length,normalizePath,strokePath,angularPath,generate,score,train,pack,validate,criticInput,joinedGesture,relationFeatures,arcGuide};
 }
 globalThis.createGestureNetwork=createGestureNetwork;
 globalThis.GestureNetwork=createGestureNetwork();

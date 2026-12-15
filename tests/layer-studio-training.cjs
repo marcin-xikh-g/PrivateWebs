@@ -153,7 +153,7 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   assert.equal(await page.evaluate(()=>currentModel().statistics.gesturesTrained),exported.statistics.gesturesTrained);
   assert.equal(await page.evaluate(()=>currentModel().neural.critic.steps),exported.neural.critic.steps);
   assert.equal(await page.evaluate(()=>currentModel().training.pendingRatings),3);
-  assert.equal(await page.evaluate(()=>GestureNetwork.PARAMETERS),484799);
+  assert.equal(await page.evaluate(()=>GestureNetwork.PARAMETERS),487871);
   assert.ok(await page.$eval('#modelFile',e=>e.accept.includes('.gestj')));
   // Deliberate corners must survive the actual training UI, repeated rejection
   // and a neural checkpoint loaded from .gestj.
@@ -168,6 +168,20 @@ const puppeteer=require(process.env.PUPPETEER_MODULE||'puppeteer');
   if(process.env.TEST_CORNER_SCREENSHOT)await page.screenshot({path:process.env.TEST_CORNER_SCREENSHOT});
   for(let i=0;i<5;i++){await page.keyboard.press('Backspace');assert.equal(await page.evaluate(()=>GestureNetwork.describe(pendingTraining.prediction.points).corners.length),1);}
   await page.click('#acceptStroke');await page.evaluate(()=>finishModelTraining(currentModel()));
+  // Source-aware continuation can complete the originating semicircle, and
+  // Backspace must still remove that exact proposal from this gesture's search.
+  await page.click('#clearTraining');
+  await page.evaluate(()=>{
+   const c=$('trainCanvas'),r=c.getBoundingClientRect(),capture=c.setPointerCapture,random=Math.random;c.setPointerCapture=()=>{};Math.random=()=>0;
+   try{for(let i=0;i<=128;i++){const t=i/128*Math.PI,x=260+80*Math.sin(t),y=100+80*(1-Math.cos(t));c.dispatchEvent(new PointerEvent(i===0?'pointerdown':i===128?'pointerup':'pointermove',{bubbles:true,pointerId:92,button:0,clientX:r.left+x*r.width/800,clientY:r.top+y*r.height/360}));}}
+   finally{c.setPointerCapture=capture;Math.random=random;}
+  });
+  assert.equal(await page.evaluate(()=>pendingTraining.prediction.sourceKind),'source-loop');
+  assert.ok(await page.evaluate(()=>{const a=pendingTraining.source[0],b=pendingTraining.prediction.points.at(-1);return Math.hypot(a.x-b.x,a.y-b.y)<1e-6;}));
+  assert.equal(await page.evaluate(()=>pendingTraining.prediction.relations.length),16);
+  if(process.env.TEST_SOURCE_SCREENSHOT)await page.screenshot({path:process.env.TEST_SOURCE_SCREENSHOT});
+  await page.keyboard.press('Backspace');assert.notEqual(await page.evaluate(()=>pendingTraining.prediction.sourceKind),'source-loop');
+  await page.keyboard.press('Backslash');assert.equal(await page.evaluate(()=>pendingTraining),null);
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   console.log('PASS training +/−, strong cancellation by key/button/live pointer, JSON import/export and validation, persistence, assisted brush undo/redo and selection, fullscreen tooltip toggle, mobile, offline');
  }finally{await browser.close();console.log('Closed owned test browser and automation session. PID:',pid);}
