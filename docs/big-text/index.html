@@ -30,7 +30,9 @@ input:focus-visible{outline:2px solid #a9c5ff;outline-offset:2px}
 </main>
 <script>
 'use strict';
-const key='privatewebs.big-text.v1';
+const legacyKey='privatewebs.big-text.v1';
+const settingsKey='privatewebs.big-text.settings.v1';
+const textKey='privatewebs.big-text.text.v1';
 const size=document.getElementById('size');
 const bg=document.getElementById('bg');
 const fg=document.getElementById('fg');
@@ -39,33 +41,62 @@ const stage=document.getElementById('stage');
 const root=document.documentElement;
 const normalizeSize=value=>Math.min(400,Math.max(8,Math.round(Number(value)||96)));
 const isColor=value=>typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
-try{
-  const saved=JSON.parse(localStorage.getItem(key)||'null');
-  if(saved && typeof saved==='object'){
-    size.value=normalizeSize(saved.size);
-    if(isColor(saved.bg)) bg.value=saved.bg;
-    if(isColor(saved.fg)) fg.value=saved.fg;
-    if(typeof saved.text==='string') editor.value=saved.text;
-  }
-}catch{}
+function read(key){
+  try{return localStorage.getItem(key);}catch{return null;}
+}
+function readObject(key){
+  try{const value=JSON.parse(read(key));return value && typeof value==='object' ? value : null;}catch{return null;}
+}
+function write(key,value){
+  try{localStorage.setItem(key,value);return true;}catch{return false;}
+}
+const legacy=readObject(legacyKey);
+const settings=readObject(settingsKey)||legacy;
+if(settings){
+  size.value=normalizeSize(settings.size);
+  if(isColor(settings.bg)) bg.value=settings.bg;
+  if(isColor(settings.fg)) fg.value=settings.fg;
+}
+editor.value=read(textKey)??(typeof legacy?.text==='string'?legacy.text:'');
+let committedSize=normalizeSize(size.value);
+function saveSettings(){
+  return write(settingsKey,JSON.stringify({size:committedSize,bg:bg.value,fg:fg.value}));
+}
+function saveText(){
+  return write(textKey,editor.value);
+}
+// Migrate without losing the previous values if storage is unavailable or full.
+if(legacy && saveSettings() && saveText()){
+  try{localStorage.removeItem(legacyKey);}catch{}
+}
 function fit(){
   editor.style.height='0px';
   // Minimum height is one line, scrollHeight includes all wrapped lines.
   editor.style.height=Math.ceil(editor.scrollHeight)+'px';
 }
-function save(){
-  try{localStorage.setItem(key,JSON.stringify({size:normalizeSize(size.value),bg:bg.value,fg:fg.value,text:editor.value}));}catch{}
-}
 function apply(){
-  root.style.setProperty('--font',normalizeSize(size.value)+'px');
+  root.style.setProperty('--font',committedSize+'px');
   root.style.setProperty('--bg',bg.value);
   root.style.setProperty('--fg',fg.value);
   fit();
 }
-size.addEventListener('input',()=>{if(size.value!=='' && size.validity.valid){apply();save();}});
-size.addEventListener('change',()=>{size.value=normalizeSize(size.value);apply();save();});
-for(const control of [bg,fg]) control.addEventListener('input',()=>{apply();save();});
-editor.addEventListener('input',()=>{fit();save();});
+size.addEventListener('input',()=>{
+  if(size.value!=='' && size.validity.valid){
+    committedSize=normalizeSize(size.value);
+    apply();saveSettings();
+  }
+});
+size.addEventListener('change',()=>{
+  committedSize=normalizeSize(size.value);
+  size.value=committedSize;
+  apply();saveSettings();
+});
+for(const control of [bg,fg]){
+  for(const event of ['input','change']){
+    control.addEventListener(event,()=>{apply();saveSettings();});
+  }
+}
+editor.addEventListener('input',()=>{fit();saveText();});
 stage.addEventListener('click',event=>{
   if(event.target===stage){
     editor.focus();
