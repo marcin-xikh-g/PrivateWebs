@@ -9,6 +9,7 @@ Kolekcja samodzielnych narzędzi webowych (HTML, CSS, JavaScript).
 | Image Grid Merger | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/image-grid-merger/) | [HTML](docs/image-grid-merger/index.html) |
 | Layer Studio | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/layer-editor/) | [HTML](docs/layer-editor/index.html) |
 | LayerStudioManyVariants | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/layer-studio-many-variants/) | [HTML](docs/layer-studio-many-variants/index.html) |
+| Big Text | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/big-text/) | [HTML](docs/big-text/index.html) |
 
 Image Grid Merger obsługuje drag & drop, własny rozmiar grida i celli, przezroczyste puste celle, zmianę kolejności, skalowanie bez wygładzania i eksport PNG. Obrazy nie są wysyłane na serwer.
 
@@ -71,6 +72,8 @@ Biblioteka sigili ma osobny zapis IndexedDB i wybór aktywnego modelu. Pliki **`
 Dopasowanie sigila korzysta z 64 punktów całego gestu początkowego, więc krótki końcowy zakręt nie obraca całego wzoru. Warianty są wybierane spośród wszystkich pasujących przykładów w bibliotece. Pamięć jednego modelu ma dodatkowy budżet 400 000 punktów: najstarsze przykłady są usuwane po przekroczeniu budżetu, a liczniki historyczne pozostają zachowane. Dzięki temu własny eksport mieści się w limicie importu 32 MB.
 
 **LayerStudioManyVariants** — osobny, uproszczony projekt do rysowania z pędzlami i warstwami. Sześć przełączanych rendererów: 2D Direct, 2D Desync, rAF Batch, Dirty Rect, Layer Stack i Offscreen Worker. Działa offline po otwarciu `docs/layer-studio-many-variants/index.html` z dysku; zachowaj obok `app.js` i `style.css`. Bez instalacji, serwera i zależności sieciowych. [Opis podejść i źródła](docs/layer-studio-many-variants/README.md).
+
+**Big Text** — minimalistyczny edytor tekstu wycentrowanego w pionie i poziomie, z automatycznym zawijaniem, regulacją rozmiaru fontu i kolorów oraz lokalnym zapisem tekstu i ustawień. Działa offline bez bibliotek.
 
 ## GitHub Pages
 
