@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#292428">
+  <title>Day Heatmap</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="calendar" aria-label="Kalendarz godzin od 13 grudnia 2026"></main>
+  <aside id="tooltip" role="tooltip" hidden>
+    <div class="tooltip-top">
+      <div>
+        <div id="month" class="month-label"></div>
+        <div id="date" class="date-label"></div>
+      </div>
+      <span id="swatch" aria-hidden="true"></span>
+    </div>
+    <div class="duration-row">
+      <span>Godziny</span>
+      <strong id="hours"></strong>
+    </div>
+    <div class="note-block">
+      <span>Notatka</span>
+      <div id="note"></div>
+    </div>
+  </aside>
+  <div id="status" role="alert" hidden></div>
+</body>
+</html>

@@ -10,6 +10,7 @@ Kolekcja samodzielnych narzędzi webowych (HTML, CSS, JavaScript).
 | Layer Studio | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/layer-editor/) | [HTML](docs/layer-editor/index.html) |
 | LayerStudioManyVariants | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/layer-studio-many-variants/) | [HTML](docs/layer-studio-many-variants/index.html) |
 | Big Text | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/big-text/) | [HTML](docs/big-text/index.html) |
+| Day Heatmap | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/day-heatmap/) | [HTML](docs/day-heatmap/index.html) · [Dane](docs/day-heatmap/days.higz) |
 
 Image Grid Merger obsługuje drag & drop, własny rozmiar grida i celli, przezroczyste puste celle, zmianę kolejności, skalowanie bez wygładzania i eksport PNG. Obrazy nie są wysyłane na serwer.
 
@@ -74,6 +75,33 @@ Dopasowanie sigila korzysta z 64 punktów całego gestu początkowego, więc kr�
 **LayerStudioManyVariants** — osobny, uproszczony projekt do rysowania z pędzlami i warstwami. Sześć przełączanych rendererów: 2D Direct, 2D Desync, rAF Batch, Dirty Rect, Layer Stack i Offscreen Worker. Działa offline po otwarciu `docs/layer-studio-many-variants/index.html` z dysku; zachowaj obok `app.js` i `style.css`. Bez instalacji, serwera i zależności sieciowych. [Opis podejść i źródła](docs/layer-studio-many-variants/README.md).
 
 **Big Text** — minimalistyczny edytor tekstu wycentrowanego w pionie i poziomie, z automatycznym zawijaniem, regulacją rozmiaru fontu i kolorów oraz lokalnym zapisem tekstu i ustawień. Działa offline bez bibliotek.
+
+**Day Heatmap** — pełnoekranowa siatka dni (kwadraty 10×10 px, 1 px odstępu), zaczynająca się od 13 grudnia 2026 r. Dni są grupowane kalendarzowo po miesiącach bez dodatkowego odstępu. Pierwszy kwadrat miesiąca ma cienki znacznik. Kolor interpoluje między bielą (0h), różem (1h), czerwienią (5h), prawie czarną czerwienią (8h) i czernią (10h+). Hover, kliknięcie/dotyk lub strzałki klawiatury pokazują datę, miesiąc, godziny i notatkę. Dni bez wpisu pozostają białe. Siatka wypełnia ekran kolejnymi dniami, a w razie potrzeby przewija się do ostatniego zapisanego dnia.
+
+Źródło danych: [`days.higz`](docs/day-heatmap/days.higz), wczytywany automatycznie przy otwarciu strony. Rozszerzenie jest własne; plik może zawierać JSON, np.:
+
+```json
+{
+  "days": [
+    { "date": "x261213", "note": "Przykładowa notatka", "hours": "3h30m" },
+    { "date": "x261214", "note": "Inna notatka", "hours": "0.5d" }
+  ]
+}
+```
+
+Można również zapisać ten sam plik jako zwykły tekst UTF-8 (trzy linie na wpis, między wpisami opcjonalna pusta linia):
+
+```text
+x261213
+Przykładowa notatka
+3h30m
+
+x261214
+Inna notatka
+0.5d
+```
+
+Obsługiwane są daty `xYYMMDD` (lata 2000–2099) oraz ISO `YYYY-MM-DD`, godziny np. `3h30m`, `3.5h`, `45m`, `0.5d` (1d = 8h) i liczby oznaczające godziny. JSON przyjmuje również obiekt `{"days":{"x261213":{"note":"…","hours":3.5}}}` lub tekst z wpisami w polu `days`. Startowy plik danych jest pusty. Repozytorium i GitHub Pages są publiczne: prywatny plik `.higz` / `.json` można przeciągnąć na stronę, co zastępuje dane jedynie lokalnie, bez wysyłania i bez zapisywania w repozytorium. Testy: `node tests/day-heatmap.cjs`; opcjonalnie `node tests/day-heatmap-ui.cjs` (Playwright, opcjonalne `PLAYWRIGHT_MODULE`, `CHROME_PATH`).
 
 ## GitHub Pages
 

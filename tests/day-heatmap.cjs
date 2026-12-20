@@ -1,0 +1,30 @@
+'use strict';
+const assert = require('node:assert/strict');
+const h = require('../docs/day-heatmap/core.js');
+const data = h.parseHigz('x261213\nPierwszy dzień\n3h30m\n\nx261214\nDrugi dzień\n3.5h\nx261215\n\n0.5d');
+assert.equal(h.dateKey(h.START), '2026-12-13');
+assert.equal(data.size, 3);
+assert.deepEqual(data.get('2026-12-13'), { note: 'Pierwszy dzień', hours: 3.5 });
+assert.equal(data.get('2026-12-14').hours, 3.5);
+assert.deepEqual(data.get('2026-12-15'), { note: '', hours: 4 });
+assert.deepEqual(h.parseHigz('{"days":[{"date":"x261213","note":"abc","hours":"4h"}]}').get('2026-12-13'), { note: 'abc', hours: 4 });
+assert.deepEqual(h.parseHigz('{"days":{"x261213":{"note":"abc","hours":4}}}').get('2026-12-13'), { note: 'abc', hours: 4 });
+assert.deepEqual(h.parseHigz(JSON.stringify({ days: 'x261213\nabc\n5h' })).get('2026-12-13'), { note: 'abc', hours: 5 });
+assert.equal(h.parseHigz('{"days":[]}').size, 0);
+assert.throws(() => h.parseHigz('x261231\nmissing hours'));
+assert.throws(() => h.parseHigz('x261231\nabc\n-1h'));
+assert.throws(() => h.parseHigz('x261231\nabc\n1h\nx261231\nabc\n2h'));
+assert.throws(() => h.parseDate('x270229'));
+assert.equal(h.parseDate('x280229'), '2028-02-29');
+assert.equal(h.parseHours('1d 30m'), 8.5);
+assert.equal(h.parseHours('3,5h'), 3.5);
+assert.equal(h.parseHours('45m'), .75);
+assert.equal(h.parseHours('0h'), 0);
+assert.throws(() => h.parseHours('3h!'));
+assert.equal(h.formatHours(3.5), '3h 30m');
+for (const [hours, color] of [[0, '#ffffff'], [1, '#ffb6c1'], [5, '#ff0000'], [8, '#260000'], [10, '#000000'], [12, '#000000']]) {
+  assert.equal(h.colorForHours(hours), color);
+}
+assert.deepEqual(h.gridSize(109, 109), { columns: 10, count: 100 });
+assert.deepEqual(h.gridSize(109, 109, new Map([['2027-06-01', {}]])), { columns: 10, count: 180 });
+console.log('Day Heatmap core: OK');
