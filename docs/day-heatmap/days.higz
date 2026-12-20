@@ -1,3 +1,14 @@
 {
-  "days": []
+  "days": [
+    {
+      "date": "x261214",
+      "note": "Analiza ML dla różnych layoutów.",
+      "hours": "4h"
+    },
+    {
+      "date": "x261219",
+      "note": "Analiza layoutu i ML dla mobów [resetujący się komp]",
+      "hours": "3h"
+    }
+  ]
 }
