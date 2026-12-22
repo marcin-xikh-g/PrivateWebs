@@ -10,6 +10,7 @@ Kolekcja samodzielnych narzędzi webowych (HTML, CSS, JavaScript).
 | Layer Studio | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/layer-editor/) | [HTML](docs/layer-editor/index.html) |
 | LayerStudioManyVariants | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/layer-studio-many-variants/) | [HTML](docs/layer-studio-many-variants/index.html) |
 | Big Text | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/big-text/) | [HTML](docs/big-text/index.html) |
+| Wiata 4 × 3 | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/wiata/) | [HTML](docs/wiata/index.html) · [Opis](docs/wiata/README.md) |
 | Day Heatmap | [Otwórz aplikację](https://marcin-xikh-g.github.io/PrivateWebs/day-heatmap/) | [HTML](docs/day-heatmap/index.html) · [Dane](docs/day-heatmap/days.higz) |
 
 Image Grid Merger obsługuje drag & drop, własny rozmiar grida i celli, przezroczyste puste celle, zmianę kolejności, skalowanie bez wygładzania i eksport PNG. Obrazy nie są wysyłane na serwer.

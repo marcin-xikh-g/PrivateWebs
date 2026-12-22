@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wiata 4 × 3 · Pracownia</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main id="stage">
+<canvas aria-label="Model wiaty. Obróć przeciągając, kliknij część lub wybierz ją z listy elementów."></canvas>
+<header>
+<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="white" stroke-width="2"><path d="M4 13 17 6 32 10 19 17Z M7 14V26L19 30 29 24V12M19 17V30M7 21l5-5M24 15l5 4"/></svg><div>Wiata 4 × 3<small>MODEL KONCEPCYJNY</small></div></div>
+<nav id="tabs"></nav>
+<button id="full" title="Pełny ekran" aria-label="Pełny ekran"></button>
+</header>
+<div id="info"></div>
+<div id="dock">
+<button id="home" title="Dopasuj model" aria-label="Dopasuj model"></button>
+<select id="view" aria-label="Kamera"><option>Widok 3D</option><option>Przód</option><option>Bok</option><option>Z góry</option></select>
+<button id="minus" aria-label="Oddal">−</button><button id="plus" aria-label="Przybliż">+</button>
+<button id="measure" title="Wymiary" aria-label="Wymiary"></button>
+<button id="explode" title="Rozsuń warstwy" aria-label="Rozsuń warstwy"></button>
+</div>
+<footer>Przeciągnij, aby obrócić · Prawy przycisk przesuwa · Rolka przybliża</footer>
+<div id="tip"></div><output id="message" role="status"></output>
+</main>
+<script src="model.js"></script><script src="render.js"></script><script src="app.js"></script>
+<script src="controls.js"></script></body></html>
