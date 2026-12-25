@@ -102,7 +102,7 @@ function content(k){
   return '<h3>'+p.id+' · '+p.name+'</h3><b>'+p.sizes+' mm</b><p class="muted">Section × model length'+(p.wood?' · timber':'')+'</p>'+
    '<div class="row">'+button('isolate',state.only?'Full model':'Isolate')+button('similar','Similar ('+parts.filter(q=>q.code===p.code).length+')')+'</div>'+
    '<label>Status<select id="status">'+statuses.map((s,i)=>'<option '+(i===status(p.id)?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
-   note('id="memo"',n.memo,'Note for '+p.id+'…')+
+   (p.joinery?'<div class="callout">'+esc(p.joinery)+'</div>':'')+note('id="memo"',n.memo,'Note for '+p.id+'…')+
    '<div class="callout">'+questions[p.g]+'</div>'+button('task','Decisions · '+groups[p.g],p.g,'primary')
  }
  if(k==='tasks'){
