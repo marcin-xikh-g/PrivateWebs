@@ -100,7 +100,7 @@ function resize(){
  refresh()
 }
 const selector=$('#roof')
-selector.innerHTML=['mono','hip','light','step','short'].map((v,i)=>'<option value="'+v+'">'+(i+1)+' · '+variants[v][0]+'</option>').join('')
+selector.innerHTML=Object.keys(variants).map((v,i)=>'<option value="'+v+'">'+(i+1)+' · '+variants[v][0]+'</option>').join('')
 selector.value=variant
 selector.onchange=()=>{
  const camera=Object.fromEntries(Object.keys(initial()).map(k=>[k,state[k]]))
