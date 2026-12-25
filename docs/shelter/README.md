@@ -2,7 +2,7 @@
 
 [Open the interactive model](https://marcin-xikh-g.github.io/PrivateWebs/shelter/)
 
-Use the header selector to compare five concepts from the same camera angle. The nominal roof footprint excludes gutters. Six posts sit on a 3.50 × 2.50 m grid with a middle post on each long side. Check doorway clearance, threshold height, foundations and runoff on site.
+Use the header selector to compare six concepts from the same camera angle. The nominal roof footprint excludes gutters. Six posts sit on a 3.50 × 2.50 m grid with a middle post on each long side. Check doorway clearance, threshold height, foundations and runoff on site.
 
 ## Timber budget in Poland
 
@@ -29,6 +29,8 @@ Volumes are model quantities before the purchasing allowance. Counts refer to pi
 3. **Butterfly skylights** has two inward slopes at 28% and two 600 mm bands of glazing along the central valley. Sixteen panes replace part of the decking. Ask for glazing, maintenance access and emergency overflow pricing before comparing totals.
 4. **Split gable** has 23% and 43% slopes separated by a roughly 470 mm glazed step. Check flashing, local snow accumulation and the support of the raised edge.
 5. **Split gable with short stock** uses 64 decking modules and shows longer members as layers of short pieces. The longest modelled wood piece is about 972.5 mm. The assembled members span more than one metre. The 313 timber pieces illustrate material use only. The model omits machining losses at finger joints and does not specify joint placement, adhesive, strength class or manufacturing tolerances. Have a qualified producer assess stock suitability and confirm the finished product. See [EN 14080](https://sklep.pkn.pl/normy/pn-en-14080-2013-07p.html). Staggering butt joints and adding screws does not establish beam capacity.
+
+6. **Architectural split gable** adds asymmetric roof planes, glazed gable screens, vertical fins, cross ties and a glazed step. Rafter cards identify proposed bearing and cut locations. Exact notch geometry, screen seals and load paths remain unverified. Use the live Materials panel for preliminary quantities; the budget table does not yet include this design.
 
 All designs are visual concepts for quotes. Have a structural engineer verify loads, bracing, connections, spans, uplift and foundations before building. The CSV is a model inventory, not a fabrication schedule.
 
