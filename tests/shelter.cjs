@@ -35,7 +35,7 @@ assert.ok(hit(512,200))
 assert.ok(!hit(0,0))
 state.notes['S-01']={memo:'original'}
 state.yaw=.6
-for(const v of ['hip','light','step','short','mono']){
+for(const v of ['hip','light','step','short','experimental','mono']){
  selector.value=v
  selector.onchange()
  assert.equal(variant,v)
