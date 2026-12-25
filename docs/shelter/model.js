@@ -16,6 +16,7 @@ const variants={
  hip:['Hip roof','Four slopes · 40% · stock before trimming','How are hips, ridge and gutter corners detailed?'],
  light:['Butterfly skylights','Twin 60 cm skylights · 28% inward pitch','How will the valley be cleaned and drained if blocked?'],
  step:['Split gable','23% and 43% slopes · 47 cm clerestory','How are the clerestory windows flashed?'],
+ experimental:['Split gable · Architectural','Asymmetric glazed step · enclosed gables','Verify all bearings, seat cuts, glazing and flashing with an engineer.'],
  short:['Split gable · 1 m stock','Short laminations · concept only','Can a qualified manufacturer grade and finger-joint this stock? Who verifies all joints and loads?']
 }
 const mm=n=>Math.round(n*1000)
@@ -59,14 +60,63 @@ const steel=[83,104,121],slope=.15,roof=z=>variant==='mono'?2.76-z*slope:
   2.65+.25*(variant==='hip'?.4:variant==='light'?-.28:z>0?.23:.43)
 beam(0,'P','Reference slab',[-2,-.08,0],[2,-.08,0],3,.16,Z,[194,201,200])
 for(const z of [-1.25,1.25]){
- const top=roof(z)-.20
+ const top=variant==='experimental'?2.65+(1.5-Math.abs(z))*(z>0?.23:.43)-.10:roof(z)-.20
  beam(3,'B','Longitudinal beam',[-1.95,top+.10,z],[1.95,top+.10,z],.14,.20,Z)
  for(const x of [-1.75,0,1.75]){
   beam(1,'A','Post base',[x,0,z],[x,.12,z],.17,.17,X,steel)
   beam(2,'S','Post',[x,.12,z],[x,top,z],.14,.14,X)
   for(const d of [-1,1])if(Math.abs(x+d)<2)
    beam(4,'M','Knee brace',[x+d*.07,top-.48,z],[x+d*.55,top,z],.09,.10,Z)
-  if(x)beam(4,'T','Cross brace',[x,top-.56,z],[x,roof(z*.54),z*.54],.07,.10,X)
+  if(x&&variant!=='experimental')beam(4,'T','Cross brace',[x,top-.56,z],[x,roof(z*.54),z*.54],.07,.10,X)
+ }
+}
+function architecturalRoof(){
+ const glass=[126,213,225], dark=[48,65,75], step=.25
+ const slopes=[{z:-1.5,m:.43,d:1},{z:1.5,m:.23,d:-1}]
+ const ridgeY=[]
+ for(const {z,m,d} of slopes){
+  const run=Math.abs(step-z), normal=unit([0,1,-d*m]), at=(x,t,h)=>add([x,2.65+m*t,z+d*t],mul(normal,h))
+  const end=at(0,run,0)
+  ridgeY.push(end[1])
+  for(let i=0;i<9;i++){
+   const x=-1.75+i*.4375
+   beam(5,'K','Rafter',at(x,0,.08),at(x,run,.08),.08,.16,X)
+   parts.at(-1).joinery='Concept: bearing seat at eave beam and high-edge header; verify notch depth and end cuts.'
+  }
+  for(let i=0;i<16;i++){
+   const x=-1.875+i*.25
+   beam(6,'D','Roof board',at(x,0,.172),at(x,run,.172),.25,.024,X)
+  }
+  for(let i=0;i<8;i++){
+   const x=-1.75+i*.5
+   beam(7,'R','Standing seam panel',at(x,0,.187),at(x,run,.187),.5,.006,X,dark)
+  }
+  beam(5,'H','High-edge header',[-1.79,end[1]-.10,step],[1.79,end[1]-.10,step],.14,.20,Z)
+  beam(8,'O','Gutter',[-2,2.60,z+d*-.06],[2,2.60,z+d*-.06],.14,.11,Z,steel)
+  beam(8,'U','Downpipe',[1.75,.1,z+d*-.06],[1.75,2.60,z+d*-.06],.085,.085,X,steel)
+  for(const x of [-1.75,1.75]){
+   const bottom=2.55
+   for(let i=0;i<Math.ceil(run/.125);i++){
+    const t0=i*.125,t1=Math.min(run,t0+.125),t=(t0+t1)/2, zz=z+d*t, top=2.65+m*t0
+    beam(7,'G','Gable weather screen',[x,bottom,zz],[x,top,zz],t1-t0,.012,Z,glass)
+    if(i%2===0)beam(5,'F','Gable fin',[x+d*.04,bottom,zz],[x+d*.04,top,zz],.035,.045,Z)
+   }
+   beam(5,'F','Gable sill',[x,bottom,z],[x,bottom,step],.06,.08,X)
+  }
+ }
+ const lo=Math.min(...ridgeY)+.19,hi=Math.max(...ridgeY)+.19
+ for(let i=0;i<8;i++){
+  const x=-1.75+i*.5
+  beam(7,'G','Clerestory glazing',[x,lo,step],[x,hi,step],.49,.014,X,glass)
+ }
+ for(let i=0;i<9;i++){
+  const x=-2+i*.5
+  beam(5,'V','Clerestory mullion',[x,lo-.19,step],[x,hi,step],.055,.075,X)
+ }
+ for(const y of [lo,hi])beam(7,'L','Clerestory flashing',[-2,y,step],[2,y,step],.16,.045,Z,dark)
+ for(const x of [-1.75,0,1.75]){
+  beam(3,'J','Cross tie',[x,2.45,-1.25],[x,2.45,1.25],.12,.20,X)
+  beam(2,'S','Raised ridge support',[x,2.55,step],[x,Math.max(...ridgeY)-.20,step],.12,.12,X)
  }
 }
 function pitchedRoof(){
@@ -158,7 +208,8 @@ for(let i=0;i<8;i++){
 }
 beam(8,'O','Gutter',[-2,2.685,1.59],[2,2.685,1.59],.12,.10,Z,steel)
 beam(8,'U','Downpipe',[1.75,.10,1.59],[1.75,2.64,1.59],.085,.085,X,steel)
-}else pitchedRoof()
+}else if(variant==='experimental') architecturalRoof()
+else pitchedRoof()
 timber=parts.filter(p=>p.wood)
 volume=timber.reduce((v,p)=>v+p.length*p.w*p.h,0)
 bundles=Object.values(timber.reduce((a,p)=>{(a[p.code+p.sizes]??=[]).push(p);return a},{}))
