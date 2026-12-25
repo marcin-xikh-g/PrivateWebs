@@ -1,37 +1,39 @@
 function download(name,data,type='text/plain'){
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([data],{type}))
- link.download='wiata-'+name;link.click()
+ link.download='shelter-'+variant+'-'+name;link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 function brief(){
- const rows=['# Wiata 4 × 3 m — rozmowa z wykonawcą','','Obrys dachu, wariant jednospadowy, własne drewno. Proszę o sprawdzenie założeń na miejscu, wycenę brutto z transportem oraz wskazanie wyłączeń, terminu, płatności i gwarancji.']
+ const rows=['# Shelter 4 × 3 m — contractor brief','','Roof footprint, design '+variants[variant][0]+' · '+variants[variant][1]+'. Please check assumptions on site and quote including tax and delivery. List exclusions, schedule, payment terms and warranty.']
  groups.forEach((g,i)=>{
   const task=state.tasks[i]||{}
   if(!task.done)rows.push('','## '+g,questions[i],task.answer||'')
   for(const p of parts.filter(p=>p.g===i&&status(p.id)===1))
    rows.push('- '+p.id+' '+p.name+' ('+p.sizes+' mm) — '+(state.notes[p.id].memo||questions[i]))
  })
- download('pytania.md',rows.join('\n'))
+ download('questions.md',rows.join('\n'))
 }
 function csv(){
- const rows=parts.map(p=>[p.id,p.name,mm(p.w),mm(p.h),mm(p.length),p.wood?'tak':'nie',statuses[status(p.id)]].join(';'))
- download('model.csv','\ufeffID;Element;A_mm;B_mm;Długość_mm;Drewno;Status\r\n'+rows.join('\r\n'),'text/csv')
+ const rows=parts.map(p=>[p.id,p.name,mm(p.w),mm(p.h),mm(p.length),p.wood?'yes':'no',statuses[status(p.id)]].join(';'))
+ download('model.csv','\ufeffID;Element;A_mm;B_mm;Length_mm;Timber;Status\r\n'+rows.join('\r\n'),'text/csv')
 }
 function restore(){
  const input=$('#import')
  input.onchange=async()=>{
   try{
    const {version,data}=JSON.parse(await input.files[0].text())
+   if((data.variant||'mono')!==variant)return toast('Switch to the design matching this backup.')
    if(version!==1||!Array.isArray(data.offers)||!data.offers.every(o=>Array.isArray(o.scope))||
      !data.notes||!data.tasks||!data.panels||!Array.isArray(data.hidden)||
      !Object.keys(initial()).every(k=>Number.isFinite(data[k]))||
      (data.only&&!parts.some(p=>p.id===data.only))||
      (data.selected&&!parts.some(p=>p.id===data.selected)))throw Error()
-   if(confirm('Zastąpić bieżące dane kopią?')){
-    localStorage.setItem(key,JSON.stringify(data));location.reload()
+   if(confirm('Replace current data with this backup?')){
+    window.onpagehide=null
+    localStorage.setItem(variantKey(variant),JSON.stringify(data));location.reload()
    }
-  }catch{toast('Nie można wczytać kopii. Sprawdź plik i pamięć.')}
+  }catch{toast('Cannot restore backup. Check file and storage.')}
  }
  input.click()
 }
@@ -63,10 +65,10 @@ stage.addEventListener('click',e=>{
    state.offers.push({scope:[]});openPanel('offers')
    reveal(panels.offers.querySelector('details:last-child'));return
   case 'remove':
-   if(confirm('Usunąć ofertę?')){state.offers.splice(+arg,1);openPanel('offers')}return
+   if(confirm('Delete quote?')){state.offers.splice(+arg,1);openPanel('offers')}return
   case 'brief':brief();return
   case 'csv':csv();return
-  case 'backup':download('kopia.json',JSON.stringify({version:1,data:state}),'application/json');return
+  case 'backup':download('backup.json',JSON.stringify({version:1,data:state}),'application/json');return
   case 'restore':restore();return
  }
  updateOthers()
@@ -78,7 +80,7 @@ $('#full').onclick=async()=>{
  try{
   if(document.fullscreenElement)await document.exitFullscreen()
   else await stage.requestFullscreen()
- }catch{toast('Przeglądarka nie obsługuje pełnego ekranu.')}
+ }catch{toast('Full screen unavailable.')}
 }
 $('#home').onclick=()=>{
  Object.assign(state,initial(),{spread:false,only:'',hidden:[],panels:{},selected:''})
@@ -97,9 +99,22 @@ function resize(){
  for(const k in panels)if(opened(k))place(k)
  refresh()
 }
+const selector=$('#roof')
+selector.innerHTML=['mono','hip','light','step','short'].map((v,i)=>'<option value="'+v+'">'+(i+1)+' · '+variants[v][0]+'</option>').join('')
+selector.value=variant
+selector.onchange=()=>{
+ const camera=Object.fromEntries(Object.keys(initial()).map(k=>[k,state[k]]))
+ save()
+ loadVariant(selector.value)
+ Object.assign(state,camera,{only:'',selected:'',hidden:[]})
+ panels.part.hidden=true
+ hover='';hits=null;$('#tip').textContent=''
+ for(const k in panels)if(opened(k)){fill(k);place(k)}
+ sync()
+ toast(variants[variant][1])
+}
 window.onresize=resize
 window.onpagehide=save
 const observer=new ResizeObserver(resize)
 Object.values(panels).forEach(el=>observer.observe(el))
 sync()
-

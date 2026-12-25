@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shelter 4 × 3 · Studio</title>
+<link rel="stylesheet" href="style.css?v=5">
+</head><body>
+<main id="stage">
+<canvas aria-label="Drag to rotate. Click a part or choose it from the list."></canvas>
+<header>
+<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="white" stroke-width="2"><path d="M4 13 17 6 32 10 19 17Z M7 14V26L19 30 29 24V12M19 17V30M7 21l5-5M24 15l5 4"/></svg><div>Shelter 4 × 3<small>CONCEPT MODEL</small></div></div>
+<select id="roof" aria-label="Shelter design"></select>
+<nav id="tabs"></nav>
+<button id="full" title="Full screen" aria-label="Full screen"></button>
+</header>
+<div id="info"></div>
+<div id="dock">
+<button id="home" title="Fit model" aria-label="Fit model"></button>
+<select id="view" aria-label="Camera"><option>3D view</option><option>Front</option><option>Side</option><option>Top</option></select>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
+<button id="measure" title="Dimensions" aria-label="Dimensions"></button>
+<button id="explode" title="Explode layers" aria-label="Explode layers"></button>
+</div>
+<footer>Drag to rotate · Right drag to pan · Scroll to zoom</footer>
+<div id="tip"></div><output id="message" role="status"></output>
+</main>
+<script src="model.js?v=5"></script><script src="render.js?v=5"></script><script src="app.js?v=5"></script>
+<script src="controls.js?v=5"></script></body></html>

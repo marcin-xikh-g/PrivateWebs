@@ -9,7 +9,7 @@ const icons={
  measure:'M3 16 16 3l5 5L8 21zM7 12l2 2m2-6 2 2m2-6 2 2'
 }
 const icon=k=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
-const titles={list:'Elementy',layers:'Warstwy',tasks:'Ustalenia',offers:'Oferty',files:'Zestawienie',part:'Karta elementu'}
+const titles={list:'Parts',layers:'Layers',tasks:'Decisions',offers:'Quotes',files:'Materials',part:'Part details'}
 const panels={},opened=k=>!panels[k].hidden
 let layer=10
 for(const [k,title] of Object.entries(titles)){
@@ -21,7 +21,7 @@ for(const [k,title] of Object.entries(titles)){
  }
  const el=panels[k]=document.createElement('section')
  el.hidden=true;el.className='panel'
- el.innerHTML='<div class="handle">'+title+'<button aria-label="Zamknij">×</button></div><div class="content"></div>'
+ el.innerHTML='<div class="handle">'+title+'<button aria-label="Close">×</button></div><div class="content"></div>'
  stage.append(el)
  el.onpointerdown=()=>el.style.zIndex=++layer
  const handle=el.firstChild
@@ -72,7 +72,7 @@ function selectPart(id){
 function sync(){
  const done=groups.filter((_,i)=>state.tasks[i]?.done).length
  const follow=parts.filter(p=>status(p.id)===1).length
- $('#info').innerHTML='<b>'+parts.length+' części</b>　·　'+done+'/'+groups.length+' ustaleń'+(follow?'　·　'+follow+' do dopytania':'')+(state.only?'　·　'+button('isolate','Pokaż całość'):'')
+ $('#info').innerHTML='<b>'+parts.length+' parts</b>　·　'+done+'/'+groups.length+' decisions'+(follow?'　·　'+follow+' flagged':'')+(state.only?'　·　'+button('isolate','Show all'):'')
  $('#info').style.pointerEvents=state.only?'auto':'none'
  for(const k in panels)$('#tab-'+k)?.classList.toggle('active',opened(k))
  $('#measure').classList.toggle('active',state.dims)
@@ -80,47 +80,47 @@ function sync(){
  save();refresh()
 }
 const note=(attr,value,placeholder)=>'<textarea '+attr+' placeholder="'+placeholder+'">'+esc(value)+'</textarea>'
-const checklist=['Własne drewno i obróbka','Podłoże i kotwienie','Konstrukcja i łączniki','Dach i obróbki','Odwodnienie','Transport i sprzątanie','Pisemna gwarancja','Referencje sprawdzone']
+const checklist=['Owner timber and milling','Base and anchors','Frame and fasteners','Roof and flashing','Drainage','Delivery and cleanup','Written warranty','References checked']
 function offerSummary(){
  const sorted=state.offers.map((o,i)=>({...o,i})).sort((a,b)=>(+a.price||Infinity)-(+b.price||Infinity))
- return sorted.map(o=>'<div class="callout"><b>'+esc(o.name||'Oferta '+(o.i+1))+'</b> · '+(Number(o.price)>0?Number(o.price).toLocaleString('pl-PL')+' zł':'brak ceny')+'<br>'+o.scope.filter(Boolean).length+'/8 potwierdzeń · '+esc(o.date||'brak terminu')+'<br><small>'+esc(checklist.filter((_,i)=>!o.scope[i]).join(', ')||'Wszystkie punkty potwierdzone')+'</small></div>').join('')
+ return sorted.map(o=>'<div class="callout"><b>'+esc(o.name||'Quote '+(o.i+1))+'</b> · '+(Number(o.price)>0?Number(o.price).toLocaleString('en-GB')+' PLN':'no price')+'<br>'+o.scope.filter(Boolean).length+'/8 confirmed · '+esc(o.date||'no date')+'<br><small>'+esc(checklist.filter((_,i)=>!o.scope[i]).join(', ')||'All items confirmed')+'</small></div>').join('')
 }
 function offer(o,i){
  const input=(key,title,type='text')=>'<label>'+title+'<input type="'+type+'" '+(type==='number'?'min="0" step="0.01"':'')+' data-field="'+key+'" value="'+esc(o[key])+'"></label>'
- return '<details data-offer="'+i+'"><summary>Oferta '+(i+1)+' · '+esc(o.name||'Wprowadź dane')+'</summary>'+
- input('name','Wykonawca')+input('price','Razem brutto z dojazdem (zł)','number')+input('date','Termin','date')+
- checks(checklist,j=>o.scope[j],'data-check')+note('data-field="comment"',o.comment,'Kontakt, wyłączenia, zaliczka, gwarancja…')+
- button('remove','Usuń ofertę',i)+'</details>'
+ return '<details data-offer="'+i+'"><summary>Quote '+(i+1)+' · '+esc(o.name||'Enter details')+'</summary>'+
+ input('name','Contractor')+input('price','Total incl. tax and travel (PLN)','number')+input('date','Date','date')+
+ checks(checklist,j=>o.scope[j],'data-check')+note('data-field="comment"',o.comment,'Contact, exclusions, deposit, warranty…')+
+ button('remove','Delete quote',i)+'</details>'
 }
 function content(k){
- if(k==='list')return '<input id="search" type="search" placeholder="Szukaj po nazwie lub ID…"><div id="results">'+parts.map(partRow).join('')+'</div>'
- if(k==='layers')return '<div class="row">'+button('all','Pokaż wszystko')+button('frame','Sam szkielet')+'</div>'+
+ if(k==='list')return '<input id="search" type="search" placeholder="Search by name or ID…"><div id="results">'+parts.map(partRow).join('')+'</div>'
+ if(k==='layers')return '<div class="row">'+button('all','Show all')+button('frame','Frame only')+'</div>'+
  checks(groups,i=>!state.hidden.includes(i),'data-group')+
- '<div class="callout">'+checks(['Kolory ustaleń'],()=>state.map,'data-map')+statuses.map((s,i)=>dot(i)+s).join('<br>')+'</div>'
+ '<div class="callout">'+checks(['Colour by status'],()=>state.map,'data-map')+statuses.map((s,i)=>dot(i)+s).join('<br>')+'</div>'
  if(k==='part'){
   const p=chosen(),n=state.notes[p.id]||{}
-  return '<h3>'+p.id+' · '+p.name+'</h3><b>'+p.sizes+' mm</b><p class="muted">Przekrój × długość modelowa'+(p.wood?' · drewno':'')+'</p>'+
-   '<div class="row">'+button('isolate',state.only?'Cały model':'Izoluj')+button('similar','Podobne ('+parts.filter(q=>q.code===p.code).length+')')+'</div>'+
+  return '<h3>'+p.id+' · '+p.name+'</h3><b>'+p.sizes+' mm</b><p class="muted">Section × model length'+(p.wood?' · timber':'')+'</p>'+
+   '<div class="row">'+button('isolate',state.only?'Full model':'Isolate')+button('similar','Similar ('+parts.filter(q=>q.code===p.code).length+')')+'</div>'+
    '<label>Status<select id="status">'+statuses.map((s,i)=>'<option '+(i===status(p.id)?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
-   note('id="memo"',n.memo,'Notatka do '+p.id+'…')+
-   '<div class="callout">'+questions[p.g]+'</div>'+button('task','Ustalenia · '+groups[p.g],p.g,'primary')
+   note('id="memo"',n.memo,'Note for '+p.id+'…')+
+   '<div class="callout">'+questions[p.g]+'</div>'+button('task','Decisions · '+groups[p.g],p.g,'primary')
  }
  if(k==='tasks'){
   const follow=parts.filter(p=>status(p.id)===1)
-  return '<h3>Do rozmowy z ekipą</h3>'+button('brief','Pobierz pytania (.md)','','primary')+
-   (follow.length?'<p>Oznaczone do dopytania</p>'+follow.map(partRow).join(''):'')+
+  return '<h3>Contractor questions</h3>'+button('brief','Download questions (.md)','','primary')+
+   (follow.length?'<p>Flagged for follow-up</p>'+follow.map(partRow).join(''):'')+
    groups.map((g,i)=>'<details data-task="'+i+'"><summary>'+dot(state.tasks[i]?.done?2:1)+g+'</summary><p>'+questions[i]+'</p>'+
-    note('data-answer="'+i+'"',state.tasks[i]?.answer,'Odpowiedź, osoba, data…')+
-    checks(['Ustalone'],()=>state.tasks[i]?.done,'data-done')+button('group','Zobacz części',i)+'</details>').join('')+
-    '<p class="muted">Status grupy i oznaczenia konkretnych części są niezależne.</p>'
+    note('data-answer="'+i+'"',state.tasks[i]?.answer,'Answer, contact, date…')+
+    checks(['Agreed'],()=>state.tasks[i]?.done,'data-done')+button('group','Show parts',i)+'</details>').join('')+
+    '<p class="muted">Group and part statuses are independent.</p>'
  }
- if(k==='offers')return button('add','+ Dodaj wykonawcę','','primary')+
-  '<p class="muted">Porównaj ceny brutto przy tym samym zakresie. Pod ceną widać brakujące potwierdzenia.</p><div id="comparison">'+offerSummary()+'</div>'+state.offers.map(offer).join('')
- if(k==='files')return '<h3>'+timber.length+' szt. drewna · '+volume.toFixed(3)+' m³</h3><p class="muted">Wymiary w mm, bez zapasu. Koncepcja do wyceny. Przekroje, połączenia i posadowienie wymagają sprawdzenia przez projektanta.</p>'+
- bundles.map(arr=>'<div class="row"><span>'+arr[0].name+'<br><small>'+arr[0].sizes+'</small></span><b>'+arr.length+' szt.</b></div>').join('')+
- button('csv','Wszystkie części · CSV','','primary')+
- '<div class="callout">Obrys dachu 4 × 3 m · spadek 15%. Dane są zapisywane lokalnie w tej przeglądarce.</div>'+
- '<div class="row">'+button('backup','Pobierz kopię')+button('restore','Wczytaj kopię')+'</div><input hidden type="file" id="import" accept=".json">'
+ if(k==='offers')return button('add','+ Add contractor','','primary')+
+  '<p class="muted">Compare tax-inclusive quotes for the same scope. Unconfirmed items appear below the price.</p><div id="comparison">'+offerSummary()+'</div>'+state.offers.map(offer).join('')
+ if(k==='files')return '<h3>'+variants[variant][0]+'</h3>'+(variant==='short'?'<p>Longest stock piece '+mm(Math.max(...timber.map(p=>p.length)))+' mm. Factory lamination concept only. Joints are schematic. Do not assemble from this drawing.</p>':'')+'<h3>'+timber.length+' timber pieces · '+volume.toFixed(3)+' m³</h3><p class="muted">Dimensions in mm before waste. For estimates only. An engineer must verify sections, joints and foundations.</p>'+
+ bundles.map(arr=>'<div class="row"><span>'+arr[0].name+'<br><small>'+arr[0].sizes+'</small></span><b>'+arr.length+' pcs</b></div>').join('')+
+ button('csv','All parts · CSV','','primary')+
+ '<div class="callout">Roof footprint 4 × 3 m · '+variants[variant][1]+'. Notes, quotes and backups are specific to this design.</div>'+
+ '<div class="row">'+button('backup','Download backup')+button('restore','Restore backup')+'</div><input hidden type="file" id="import" accept=".json">'
 }
 function fill(k){panels[k].lastChild.innerHTML=content(k)}
 function updateOthers(except){
@@ -130,8 +130,8 @@ function updateOthers(except){
 stage.addEventListener('input',e=>{
  const t=e.target,d=t.dataset,offerEl=t.closest('[data-offer]'),task=t.closest('[data-task]')
  if(t.id==='search'){
-  const s=t.value.toLocaleLowerCase('pl').trim()
-  $('#results').innerHTML=parts.filter(p=>(p.id+' '+p.name).toLocaleLowerCase('pl').includes(s)).map(partRow).join('')||'Brak wyników'
+  const s=t.value.toLocaleLowerCase('en').trim()
+  $('#results').innerHTML=parts.filter(p=>(p.id+' '+p.name).toLocaleLowerCase('en').includes(s)).map(partRow).join('')||'No results'
  }else if(t.id==='status'||t.id==='memo'){
   const n=state.notes[state.selected]??={}
   if(t.id==='status'){n.status=t.selectedIndex;updateOthers('part')}
@@ -149,9 +149,8 @@ stage.addEventListener('input',e=>{
   const o=state.offers[offerEl.dataset.offer]
   if(d.field)o[d.field]=t.value
   else o.scope[d.check]=t.checked
-  offerEl.querySelector('summary').textContent='Oferta '+(+offerEl.dataset.offer+1)+' · '+(o.name||'Wprowadź dane')
+  offerEl.querySelector('summary').textContent='Quote '+(+offerEl.dataset.offer+1)+' · '+(o.name||'Enter details')
   $('#comparison').innerHTML=offerSummary()
  }
  sync()
 })
-

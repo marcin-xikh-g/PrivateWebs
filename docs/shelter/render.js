@@ -1,21 +1,36 @@
-// Rzut równoległy. Bufor głębokości i identyfikatorów służy też do wyboru części.
+// Orthographic projection with depth and part ID buffers.
 const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d')
 const stage=$('#stage'), mobile=()=>stage.clientWidth<=850
-const key='privatewebs.wiata.v1'
+const key='privatewebs.shelter.v1'
 const initial=()=>({yaw:.53,pitch:.39,zoom:1,x:0,y:0})
-let state={...initial(),dims:true,spread:false,hidden:[],only:'',notes:{},tasks:{},offers:[],panels:{},map:false}
+let state
 let timer
 function toast(s){
  $('output').textContent=s
  clearTimeout(timer)
  timer=setTimeout(()=>$('output').textContent='',3800)
 }
-try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{toast('Nie udało się odczytać danych lokalnych')}
-function save(){
- try{localStorage.setItem(key,JSON.stringify(state))}
- catch{toast('Błąd zapisu lokalnego. Pobierz kopię projektu.')}
+
+const variantKey=v=>v==='mono'?key:key+'.'+v
+let variant='mono'
+try{
+ const last=localStorage.getItem(key+'.active')
+ if(Object.hasOwn(variants,last))variant=last
+}catch{}
+const defaults=()=>({ ...initial(),dims:true,spread:false,hidden:[],only:'',selected:'',notes:{},tasks:{},offers:[],panels:{},map:false })
+function loadVariant(v){
+ variant=v
+ build(v)
+ state=defaults()
+ try{Object.assign(state,JSON.parse(localStorage.getItem(variantKey(v))??(v==='mono'?localStorage.getItem('privatewebs.wiata.v1'):null)))}catch{toast('Cannot read local data')}
+ state.variant=v
 }
-const statuses=['Do omówienia','Dopytać','Ustalone'],palette=[[145,162,183],[240,143,39],[15,172,140]]
+loadVariant(variant)
+function save(){
+ try{localStorage.setItem(variantKey(variant),JSON.stringify(state));localStorage.setItem(key+'.active',variant)}
+ catch{toast('Save failed. Download a backup.')}
+}
+const statuses=['Open','Follow up','Agreed'],palette=[[145,162,183],[240,143,39],[15,172,140]]
 const status=id=>state.notes[id]?.status||0
 const rgb=c=>'rgb('+c.join(',')+')'
 let hits,W,H,dpr,scale,request,settle,hover=''
@@ -28,7 +43,7 @@ function refresh(moving=false){
 function draw(moving){
  const w=stage.clientWidth,h=stage.clientHeight
  const panel=[...document.querySelectorAll('.panel:not([hidden])')].at(-1)
- let left=0,right=w,top=mobile()?117:84,bottom=h-(mobile()?62:102)
+ let left=0,right=w,top=mobile()?148:104,bottom=h-(mobile()?62:102)
  if(panel){
   if(mobile())bottom=Math.max(top+130,panel.offsetTop)
   else if(panel.offsetLeft>w*.6)right=panel.offsetLeft
@@ -64,9 +79,9 @@ function draw(moving){
   path([[-2,0,-1.5],[2.25,0,-1.5],[2.25,0,1.7],[-2,0,1.7]]);ctx.fill();ctx.restore()
  }
  const frame=ctx.getImageData(0,0,W,H),pixels=frame.data
- hits=new Uint8Array(W*H)
+ hits=new Uint16Array(W*H)
  const depth=new Float32Array(W*H).fill(-Infinity)
- // Rasteryzacja ścian jako równoległoboków z lokalnymi współrzędnymi u,v.
+ // Rasterise parallelograms in local u,v coordinates.
  function face(p,index,origin,A,B,shade,grain){
   const [x,y,z]=project(origin),[ax,ay,az]=sub(project(add(origin,A)),[x,y,z])
   const [bx,by,bz]=sub(project(add(origin,B)),[x,y,z]),det=ax*by-ay*bx
@@ -76,10 +91,17 @@ function draw(moving){
   const j0=Math.max(0,Math.floor(y+Math.min(0,ay)+Math.min(0,by)))
   const j1=Math.min(H,Math.ceil(y+Math.max(0,ay)+Math.max(0,by)))
   const color=p.id===state.selected?[17,207,181]:state.map?palette[status(p.id)]:p.color
-  const al=Math.hypot(ax,ay),bl=Math.hypot(bx,by)
+  const glass=p.code==='G'&&!state.map&&p.id!==state.selected
+   const cut=p.cut
+   const base=cut?sub(origin,sub(center(p),p.center)):null
+   const al=Math.hypot(ax,ay),bl=Math.hypot(bx,by)
   for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
    const u=((i-x)*by-(j-y)*bx)/det,v=((j-y)*ax-(i-x)*ay)/det
    if(u<0||u>1||v<0||v>1)continue
+   if(cut){
+    const px=base[0]+A[0]*u+B[0]*v,pz=base[2]+A[2]*u+B[2]*v
+    if(cut.end?Math.abs(pz)>cut.side*px-.5:Math.abs(px)>cut.side*pz+.5)continue
+   }
    const t=i+j*W,d=z+az*u+bz*v
    if(d<depth[t])continue
    depth[t]=d;hits[t]=index+1
@@ -91,11 +113,14 @@ function draw(moving){
    if(p.g===7&&grain)f*=v<.016?1.38:v<.035?.64:1+.055*u
    if(p.g===1&&grain&&Math.hypot(u-.5,v-.5)<.088)f*=1.8
    if(Math.min(u,1-u)*al<.72*dpr||Math.min(v,1-v)*bl<.72*dpr)f*=.79
-   for(let n=0;n<3;n++)pixels[4*t+n]=color[n]*f
+   const alpha=glass?(hover===p.id?.79:.41+.15*Math.sin(5*u+v)**8):1
+   for(let n=0;n<3;n++)pixels[4*t+n]=color[n]*f*alpha+pixels[4*t+n]*(1-alpha)
    pixels[4*t+3]=255
   }
  }
- parts.forEach((p,index)=>{
+ // Draw translucent panes after opaque parts while retaining the original picking indices.
+ for(const transparent of [false,true])parts.forEach((p,index)=>{
+  if((p.code==='G')!==transparent)return
   if(!visible(p))return
   const E=p.edges
   for(let i=0;i<3;i++){
@@ -120,8 +145,8 @@ function draw(moving){
    ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillText(label,0,4);ctx.restore()
   }
   const x=C>=0?1:-1,z=S>=0?1:-1
-  dim([-2,0,1.86*x],[2,0,1.86*x],'4,00 m')
-  dim([2.35*z,0,-1.5],[2.35*z,0,1.5],'3,00 m')
+  dim([-2,0,1.86*x],[2,0,1.86*x],'4.00 m')
+  dim([2.35*z,0,-1.5],[2.35*z,0,1.5],'3.00 m')
  }
 }
 function hit(x,y){return parts[hits?.[Math.floor(x*dpr)+Math.floor(y*dpr)*W]-1]}
